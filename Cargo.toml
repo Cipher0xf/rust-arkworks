@@ -38,3 +38,12 @@ path = "rust_basics/07_option_and_result.rs"
 [[example]]
 name = "08_generics_and_traits"
 path = "rust_basics/08_generics_and_traits.rs"
+
+[[example]]
+name = "09_closures_and_iterators"
+path = "rust_basics/09_closures_and_iterators.rs"
+
+[[example]]
+name = "10_modules_and_tests"
+path = "rust_basics/10_modules_and_tests.rs"
+test = true

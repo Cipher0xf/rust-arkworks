@@ -1,9 +1,9 @@
-// 第 4 课：所有权与借用。
-// 运行命令：cargo run --example 04_ownership_and_borrowing
-// 前置知识：变量、作用域、函数参数与返回值。
-// 学习目标：区分移动、复制与克隆，判断一次读取或修改是否只需要借用。
+// 第 4 课：所有权与借用
+// 运行：cargo run --example 04_ownership_and_borrowing
+// 前置：第 1～3 课的变量、作用域与函数参数。
+// 目标：判断赋值和传参会复制、移动还是借用，解释数据什么时候会被清理。
 //
-// 预期输出（不含 Cargo 自己的编译和运行提示）：
+// 预期输出（不含 Cargo 提示）：
 // 复制：original = 10, copied = 10
 // 移动后的所有者：Rust
 // 独立副本：原值 = Rust!, 副本 = Rust
@@ -17,75 +17,39 @@
 // 借用结束后：开始，继续
 // 内层资源：临时文本
 // 离开内层作用域
-//
-// String 是拥有字符串内容的类型；String::from("文字") 创建一个拥有内容的新值。
-// String 值负责管理自己的文本存储；移动会把这个值的所有权交给新绑定。
-// 本课只使用创建和追加操作，UTF-8、切片与集合留在第 5 课详细介绍。
-
-// 参数写 String，表示函数接收这个值的所有权，而非仅临时查看它。
-fn consume_text(text: String) {
-    println!("函数取得所有权：{text}");
-    // text 在函数结束时离开作用域，其拥有的字符串存储会被自动释放。
-    // 调用者不能再使用已经移动进来的原绑定，避免同一资源被重复释放。
-}
-
-// &str 是借来的字符串视图；这里不接收字符串的所有权，也不修改内容。
-// 传入 &String 时，Rust 可以把它转换成 &str 供读取；第 5 课会展开这种接口。
-fn show_text(text: &str) {
-    println!("借用函数读取：{text}");
-}
-
-// &mut String 表示通过独占的可变借用修改调用者拥有的字符串。
-// push_str 追加文字；方法调用会自动处理引用，不必写成 (*text).push_str(...)。
-fn append_note(text: &mut String) {
-    text.push_str(" 学习中");
-}
-
-fn increment(value: &mut i32) {
-    // value 是引用；*value 才是它指向的整数位置。
-    // 这里修改调用者的值，不是让局部引用改指向其他位置。
-    *value += 1;
-}
 
 fn main() {
-    // 一、i32 的赋值会复制数值，两个绑定都能继续使用。
-    // 这由类型是否支持 Copy 决定，并不是“所有赋值都复制”或“可变值才移动”。
-    // Copy 是一种 trait，第 8 课再解释；目前记住 i32 属于这种可复制的类型。
+    // 1. 复制与移动。先看赋值后原名字是否还能用。
     let original: i32 = 10;
-    let copied = original;
+    let copied = original; // i32 实现了 Copy，赋值会复制数值。
     println!("复制：original = {original}, copied = {copied}");
 
-    // 二、String 不支持 Copy。赋值会移动所有权，源绑定随后不能再被使用。
-    // 移动不会为字符串内容创建独立副本，也不是把原绑定设为空字符串。
+    // String 拥有文本存储，负责在清理时释放它。String::from(...) 创建一个这样的值。
+    // String 不实现 Copy。赋值后由 owner 接管同一份文本，source 随后不能再用。
     let source = String::from("Rust");
     let mut owner = source;
     println!("移动后的所有者：{owner}");
 
-    // 对本课的 String，clone 显式创建内容独立的副本，需要复制文本并有存储开销。
-    // clone 的具体行为由类型决定；不能把所有类型的 clone 都理解成复制整份底层数据。
-    // 需要独立数据时才克隆；如果只需要读或临时修改，通常可以借用。
-    let cloned = owner.clone();
-    owner.push('!'); // push 追加一个 char；修改 owner 不会影响 cloned。
+    let cloned = owner.clone(); // 显式复制出一份独立的文本。
+    owner.push('!');
     println!("独立副本：原值 = {owner}, 副本 = {cloned}");
+    // clone 的行为取决于类型。本课的 String 会复制文本，其他类型可能共享同一资源。
+    // Copy 由类型决定，与 let 是否带 mut 无关。第 8 课会介绍这类能力如何用 trait 表达。
 
     let message = String::from("交给函数");
-    consume_text(message); // 与 String 赋值一样，按值传参会移动所有权。
-    // message 已移动。println! 对上面的 owner、cloned 做格式化时则只是借用，
-    // 所以打印它们并不会让对应绑定失效。
+    consume_text(message); // 按值传递 String 像赋值一样移动所有权。
+    // message 已移动。println! 格式化变量时会借用它，所以上面打印过的 owner 仍可用。
 
-    // 三、&owner 创建共享引用，引用的类型写作 &String（一般写成 &T）。
-    // 通过它可以读取本课的 String，但不能直接修改字符串内容。
-    // 可以同时存在多个共享引用；r1、r2 的类型都是 &String。
+    // 2. 只读时共享借用，需要修改时可变借用。
+    // &owner 借出 &String。对这份文本，可以同时有多个共享借用。
     let r1 = &owner;
     let r2 = &owner;
     println!("共享借用：{r1} / {r2}");
-    show_text(&owner); // &owner 表示借用；调用结束后所有者仍是 owner。
+    show_text(&owner); // 这里 &String 可以转为借用文本的 &str，第 5 课会详解。
     println!("借用后仍拥有：{owner}");
 
-    // 四、&mut owner 创建独占的可变引用，其类型是 &mut String（一般写成 &mut T）。
-    // 这里要从 owner 借出可变引用，所以拥有这个 String 的绑定需要声明为 mut。
-    // 对同一数据，可变借用有效期间不能再有其他有效的共享借用或可变借用。
-    // r1、r2 后面没有再使用，因此它们的借用不再妨碍这里的修改。
+    // r1、r2 后面没有再使用。现在可以独占地借用 owner，追加一段文字。
+    // 若共享借用或另一份可变借用仍有效，就不能同时对同一部分数据发起可变借用。
     append_note(&mut owner);
     println!("可变借用：{owner}");
 
@@ -93,69 +57,79 @@ fn main() {
     increment(&mut number);
     println!("解引用修改：{number}");
 
-    // 五、借用的有效范围通常到最后一次使用为止，不一定延续到右花括号。
+    // 3. 借用何时结束？看后面还会不会用到引用。
     let mut progress = String::from("开始");
     let view = &progress;
-    println!("先读后改：{view}"); // view 的最后一次使用。
-    progress.push_str("，继续"); // 共享借用已经结束，所以这里可以修改。
+    println!("先读后改：{view}"); // 最后一次用 view，借用可以在这里结束。
+    progress.push_str("，继续");
     println!("借用结束后：{progress}");
 
-    // 六、拥有资源的局部值离开作用域时，Rust 会自动执行清理。
+    // 4. 数据何时清理？看当前的所有者什么时候离开作用域。
     {
         let temporary = String::from("临时文本");
         println!("内层资源：{temporary}");
-    } // temporary 在此离开作用域，字符串拥有的存储在此释放。
+    } // temporary 仍拥有这份文本，所以退出块时会释放其存储。
     println!("离开内层作用域");
-    // 借用结束不等于资源释放：引用不拥有字符串，清理由所有者负责。
-    // main 结束时，owner、cloned、progress 等仍拥有资源的局部值也会被清理。
+    // progress 的借用已结束，但文本仍由 progress 持有，直到 main 结束才清理。
 
-    // 常见编译错误 1：使用已经移动的绑定。
-    // 操作：同时取消下面三行代码的 //，运行本课；观察后恢复注释。
+    // 易错点（编译失败）。每次只取消一组代码的注释，观察错误后恢复。
+    // cargo check --example 04_ownership_and_borrowing
+
+    // A. 移动后又使用原绑定。只需读取时，改成 let second = &first。
     // let first = String::from("移动");
     // let second = first;
     // println!("{first} / {second}");
-    // 修复：只使用 second；确实需要独立副本时，改成 let second = first.clone()。
 
-    // 常见编译错误 2：同一数据存在两个仍然有效的可变借用。
-    // 操作：同时取消下面四行代码的 //。
+    // B. 两份可变借用重叠。先用完 first，再创建 second。
     // let mut text = String::from("独占");
     // let first = &mut text;
     // let second = &mut text;
     // println!("{first} / {second}");
-    // 最后一行还使用 first，所以创建 second 时，第一个借用仍然有效。
-    // 修复：先使用完 first，再创建并使用 second，不让两次借用重叠。
 
-    // 常见编译错误 3：共享借用仍有效时，又创建可变借用。
-    // 操作：同时取消下面四行代码的 //。
+    // C. 共享借用仍有效，又尝试修改。把最后一次读取放到修改前。
     // let mut text = String::from("借用");
     // let shared = &text;
-    // let exclusive = &mut text;
-    // println!("{shared} / {exclusive}");
-    // 修复：先完成 shared 的最后一次使用，再创建 exclusive。
-    // 关键是“之后是否还要使用引用”，不能仅靠看引用变量是否还在作用域内判断。
+    // append_note(&mut text);
+    // println!("{shared}");
 
-    // 常见编译错误 4：通过可变借用修改一个没有声明为 mut 的绑定。
-    // 操作：同时取消下面三行代码的 //。
+    // D. 从不可变的绑定借出可变引用。这里需要声明 let mut fixed。
     // let fixed = String::from("固定");
-    // let editable = &mut fixed;
-    // editable.push_str("!");
-    // 修复：最初写 let mut fixed = ...；给引用起名并不会绕过所有者的可变性要求。
+    // append_note(&mut fixed);
 
-    // 常见编译错误 5：让引用指向已经离开作用域的数据。
-    // 操作：同时取消下面六行代码的 //；编译器会阻止悬垂引用。
+    // E. 引用活得比所指数据久。把所有者放到外层，或把 String 值移出内层。
     // let dangling;
     // {
-    //     let temporary = String::from("短命");
-    //     dangling = &temporary;
+    //     let short_lived = String::from("短命");
+    //     dangling = &short_lived;
     // }
     // println!("{dangling}");
-    // 修复：把字符串所有者放到外层，或把 temporary 的所有权移动到外层变量。
 }
 
-// 练习（每次只改一处，先预测结果，再编译或运行确认）：
-// 1. 将 copied 声明为 mut，保留原输出，再在其后赋值为 99 并打印两个变量；
-//    解释为什么 original 仍为 10，而 copied 变为 99。
-// 2. 将 cloned 声明为 mut，在原来的“独立副本”输出后给它追加 '?' 并重新打印两份文本，
-//    确认 owner 的内容不会随之变化。
-// 3. 在 progress.push_str(...) 后再次打印 view，观察为何原本合法的借用变成错误；
-//    再把对 view 的全部读取放到修改前，恢复程序的可编译状态。
+// 看参数类型可以判断调用后的变化。
+
+// String 按值接收。函数结束时，text 持有的文本会被清理。
+fn consume_text(text: String) {
+    println!("函数取得所有权：{text}");
+}
+
+// &str 只借来读一段文字，所有权留在调用者一侧。
+fn show_text(text: &str) {
+    println!("借用函数读取：{text}");
+}
+
+// &mut String 借来修改。追加的文字留在调用者拥有的 String 里。
+fn append_note(text: &mut String) {
+    text.push_str(" 学习中");
+}
+
+fn increment(value: &mut i32) {
+    // *value 指向调用者的整数。value 绑定无需 mut 就能用它修改该整数。
+    *value += 1;
+}
+
+// 练习（先预测，再修改、运行核对）
+// 1. 将 copied 声明为 mut，赋值为 99 后再打印两份整数，解释 original 为何仍是 10。
+// 2. 在 consume_text(message) 后打印 message，观察编译结果。将调用改成 show_text(&message)，再试一次。
+// 3. 在 progress.push_str(...) 后再次打印 view，解释借用冲突。把所有对 view 的读取移到追加前，再核对。
+//
+// 下一课会把同一套所有权规则用在 String、切片和集合上。

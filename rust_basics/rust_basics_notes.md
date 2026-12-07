@@ -1,8 +1,8 @@
 # Rust 基础查漏补缺手册
 
-这份笔记用于复习和查阅：先找到主题，再看规则、短示例和易错点；需要观察完整执行过程时，回到对应课程。示例以本项目的 **Rust 2024 edition** 为背景，只使用标准库。
+从目录按主题查找规则、短示例和易错点。需要跟着代码一步步跑时，可从下方的课程索引进入对应示例。按顺序学习可查看 [README 的学习路线](../README.md#学习路线)。
 
-前八课已有独立示例；生命周期、闭包与迭代器、模块、测试等章节是补充知识，不代表已经新增对应课程文件。除标记为 `compile_fail` 的反例外，Rust 代码块可独立验证；测试章节的代码块使用测试运行器执行。
+项目的十个课程示例和本手册的代码都使用 **Rust 2024 edition** 和标准库。手册也收录了生命周期、智能指针等可继续查阅的主题。用 `rustdoc --test --edition=2024 rust_basics/rust_basics_notes.md` 可验证代码块，`compile_fail` 标记的反例以编译失败为预期结果。
 
 ## 目录
 
@@ -25,7 +25,7 @@
 17. [复习自查清单](#checklist)
 18. [官方资料入口](#references)
 
-### 现有课程索引
+### 课程索引
 
 | 课程 | 源文件 | 复习重点 |
 | --- | --- | --- |
@@ -37,6 +37,8 @@
 | 06 | [结构体与枚举](06_struct_enum_match.rs) | `struct`、`impl`、`enum`、`match` |
 | 07 | [Option 与 Result](07_option_and_result.rs) | 缺值、失败、默认值与 `?` |
 | 08 | [泛型与 trait](08_generics_and_traits.rs) | 类型参数、默认方法、trait 约束 |
+| 09 | [闭包与迭代器](09_closures_and_iterators.rs) | 捕获变量、惰性执行、借用与消费 |
+| 10 | [模块与测试](10_modules_and_tests.rs) | 模块路径、可见性、单元测试 |
 
 <a id="project"></a>
 ## 1. 项目结构与 Cargo 命令
@@ -62,13 +64,13 @@ cargo check --all-targets --offline --locked          # 编译检查全部目标
 cargo fmt --all -- --check                           # 只检查格式，不修改文件
 cargo fmt --all                                      # 实际格式化
 cargo clippy --all-targets --offline --locked         # 检查常见写法问题，需要 clippy 组件
-cargo test --offline --locked                        # 运行默认选择的测试目标
-cargo test --example 01_variables_and_types --offline --locked
+cargo test --offline --locked                        # 运行默认测试，包含第 10 课
+cargo test --example 10_modules_and_tests --offline --locked
 ```
 
-`--offline` 禁止联网；`--locked` 禁止更新锁定文件，不能把它理解为禁用网络。当前没有第三方依赖，适合离线检查。edition 表示语言兼容规则，不是编译器版本号。
+`--offline` 让 Cargo 离线运行，`--locked` 要求依赖解析沿用当前锁定文件。当前项目没有第三方依赖，可以离线检查。edition 指定语言规则，Rust 2024 edition 需要 Rust 1.85 或更新版本。
 
-**易错点：**`cargo check` 成功不代表程序没有 panic 或逻辑错误；`cargo test` 显示 0 个测试，也不代表已验证课程行为。默认测试通常会编译示例，但执行示例中的 `#[test]` 应显式选择相应测试目标。
+`cargo check` 检查编译问题，要观察运行行为还需要执行程序。默认 `cargo test` 会编译示例，并执行配置了 `test = true` 的第 10 课测试。用 `--example 10_modules_and_tests` 可以专门运行该课的测试。
 
 核对：[Cargo 编译目标](https://doc.rust-lang.org/cargo/reference/cargo-targets.html)、[`cargo test`](https://doc.rust-lang.org/cargo/commands/cargo-test.html)。
 
@@ -253,7 +255,7 @@ fn main() {
 
 `let mut r = &value` 允许重新绑定 `r`，不允许通过共享引用修改普通数据；`let r = &mut value` 则允许通过 `*r` 修改数据。两种 `mut` 的位置含义不同。
 
-**易错点：**集合元素的引用仍要使用时，不能调用可能使其失效的集合修改方法，例如持有 `&values[0]` 后 `push` 再读该引用。先完成读取，或复制/移出必要数据，再修改集合。
+如果后面还要用 `&values[0]`，就不能在中间调用 `values.push(...)`。`push` 需要独占借用整个 `Vec`，即使容量足够也会和已有的共享借用冲突。可先用完引用，再调用 `push`。
 
 <a id="strings"></a>
 ## 6. 字符串、UTF-8 与切片
@@ -265,7 +267,7 @@ fn main() {
 | `"Rust"` | 字符串字面量，类型可视为 `&'static str` |
 | `'学'` | 一个 `char`，不是字符串 |
 | `text.len()` | UTF-8 字节数 |
-| `text.chars()` | 按 Unicode 标量值迭代，不保证等于人眼字符划分 |
+| `text.chars()` | 按 Unicode 标量值迭代，一个人眼看到的字符可能包含多个标量值 |
 | `text.bytes()` | 按字节迭代 |
 | `text.get(start..end)` | 按字节范围借用，范围或字符边界不合法时返回 `None` |
 
@@ -288,7 +290,7 @@ fn main() {
 **易错点：**
 
 - `String` / `str` 不支持 `text[0]` 这样的整数索引；`&text[0..1]` 是字节范围切片，可能在运行时 panic。
-- `.chars().nth(n)` 从头遍历取第 n 个标量值，不是常数时间的字符索引。
+- `text.chars().nth(n)` 从开头依次跳过 `n` 个标量值，再取下一项，从 0 开始计数。
 - `String::from(view)`、`view.to_owned()` 创建拥有文本的值；`owned.as_str()` 只是借用。
 - `left + right` 对字符串通常是 `String + &str`，会消费左侧 `String`；`format!("{left}{right}")` 创建新字符串并借用格式化参数。
 - 标准库的 `chars()` 不做字素簇分割；组合字符和部分 emoji 不能简单按一个 `char` 处理。
@@ -402,9 +404,10 @@ fn main() {
 use std::num::ParseIntError;
 
 fn sum_text(left: &str, right: &str) -> Result<u32, ParseIntError> {
-    let a = left.parse::<u32>()?;
-    let b = right.parse::<u32>()?;
-    Ok(a + b) // 本例仅验证小数值；加法溢出需另外设计处理方式
+    let a = left.parse::<u16>()?;
+    let b = right.parse::<u16>()?;
+    // 两个 u16 的和一定能放进 u32。先拓宽类型，再相加。
+    Ok(u32::from(a) + u32::from(b))
 }
 
 fn first_length(values: &[String]) -> Option<usize> {
@@ -413,7 +416,8 @@ fn first_length(values: &[String]) -> Option<usize> {
 }
 
 fn main() {
-    assert_eq!(sum_text("2", "3").ok(), Some(5));
+    assert_eq!(sum_text("2", "3"), Ok(5));
+    assert_eq!(sum_text("65535", "65535"), Ok(131_070));
     assert!(sum_text("2", "abc").is_err());
     assert_eq!(first_length(&[]), None);
 }
@@ -538,6 +542,8 @@ fn main() {
 <a id="iterators"></a>
 ## 12. 闭包与迭代器
 
+可边读边运行 [第 9 课的闭包与迭代器示例](09_closures_and_iterators.rs)。
+
 ### 12.1 闭包捕获什么
 
 闭包写成 `|参数| 表达式`，可以从周围环境捕获共享引用、可变引用或拥有的值，具体取决于闭包体的使用方式。`move` 要求按值捕获；对 `Copy` 值是复制，对非 `Copy` 值通常是移动。
@@ -649,7 +655,7 @@ fn main() {
 
 ### 14.1 单元测试与集成测试
 
-单元测试通常放在被测代码同文件的 `#[cfg(test)] mod tests` 中，可以测试父模块的私有项。下面代码可放入一个 `.rs` 文件，再用对应 Cargo 测试目标执行。
+单元测试通常放在被测代码同文件的 `#[cfg(test)] mod tests` 中。这个子模块可以测试父模块的私有项。第 10 课就是这样检查课程分类的边界。可先运行 [第 10 课的模块与测试示例](10_modules_and_tests.rs)。
 
 ```rust,test_harness
 fn add(left: i32, right: i32) -> i32 {
@@ -671,12 +677,12 @@ mod tests {
 
 ```sh
 cargo test --offline --locked
-cargo test --example 01_variables_and_types --offline --locked
-cargo test -- --nocapture
+cargo test --example 10_modules_and_tests --offline --locked
+cargo test --example 10_modules_and_tests -- --nocapture
 rustdoc --test --edition=2024 rust_basics/rust_basics_notes.md
 ```
 
-最后一条命令独立验证本笔记的 Rust 代码块，包含预期编译失败的反例。`cargo test -- --nocapture` 可显示测试运行时的输出，但不会替你选择尚未选中的 example 测试目标。
+最后一条命令验证本手册的 Rust 代码块，其中包括预期编译失败的反例。`-- --nocapture` 把参数传给测试运行器，用来显示测试中的打印输出。
 
 ### 14.2 常用语法与工具
 
@@ -772,7 +778,7 @@ fn main() {
 - [ ] 能解释 `Copy`、`Clone` 与借用的区别。
 - [ ] 能解释 `&T`、`&mut T`、`let mut r` 和 `*r`。
 - [ ] 能根据读取、修改、接管的需求选择 `&str`、`&mut String` 或 `String`。
-- [ ] 知道借用结束、变量作用域结束和资源释放不是同一个时刻概念。
+- [ ] 能分别指出借用何时结束、绑定在哪个作用域内可见、拥有值何时清理。
 - [ ] 能解释生命周期标注为什么不能修复返回局部引用的问题。
 
 ### 建模与错误

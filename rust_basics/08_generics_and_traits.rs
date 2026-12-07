@@ -1,44 +1,92 @@
-// 第 8 课：泛型与 trait。
-// 运行命令：cargo run --example 08_generics_and_traits
-// 前置知识：函数、所有权与借用、struct/impl，以及 Option<T>、Result<T, E> 的写法。
+// 第 8 课：泛型与 trait
+// 运行：cargo run --example 08_generics_and_traits
+// 前置：第 3 课的函数、第 4 课的借用、第 6 课的 struct 和 impl、第 7 课的类型参数写法。
+// 目标：用类型参数复用定义，用 trait 表达共同能力，并说明函数对参数类型的要求。
 //
-// 预期输出（不含 Cargo 自己的编译和运行提示）：
+// 预期输出（不含 Cargo 提示）：
 // 泛型函数：8 / Rust
 // 整数配对：3 / 5
 // 文本配对：泛型 / trait
-// 约束保证比较：true / false
 // 共同接口：学习：泛型
 // 共同接口：笔记：trait
 // 调用后仍可读取：泛型 / trait
-//
-// 学习目标：用类型参数复用数据结构与函数，用 trait 约束说明所需的行为。
-// 建议先读泛型函数与 Pair，再读 Summary；本课不展开动态分派或高级类型写法。
+// 约束保证比较：true / false
 
-// 一、<T> 声明一个类型参数，T 是约定俗成的名字，也可以使用其他清晰的名称。
-// 参数与返回值使用同一个 T，表示“一次调用中的输入和输出具有相同类型”。
-// 这个函数只转交值，不需要知道 T 是整数、String 还是其他具体类型。
+fn main() {
+    // 一、从第 7 课用过的 Option<T> 出发，定义带类型参数 T 的函数。
+    // 两次调用独立推断 T。第一次用 i32，第二次用 String。
+    let number = identity(8);
+    let text = identity(String::from("Rust"));
+    println!("泛型函数：{number} / {text}");
+    // 想明确指定类型时可写 identity::<i32>(8)，和 parse::<u32>() 的写法一样。
+
+    // 二、结构体也能使用类型参数。Pair<i32> 和 Pair<String> 共用 Pair<T> 的定义。
+    let numbers = Pair::new(3, 5); // 根据两个实参推断为 Pair<i32>。
+    println!("整数配对：{} / {}", numbers.first(), numbers.second());
+
+    let words: Pair<String> = Pair::new(String::from("泛型"), String::from("trait"));
+    println!("文本配对：{} / {}", words.first(), words.second());
+
+    // 三、Lesson 和 Note 结构相似，也显式实现了同一个 trait，所以可交给同一个函数。
+    let lesson = Lesson {
+        title: String::from("泛型"),
+    };
+    let note = Note {
+        title: String::from("trait"),
+    };
+    print_summary(&lesson); // Lesson 使用 Summary 的默认摘要。
+    print_summary(&note); // Note 使用自己的摘要。
+    println!("调用后仍可读取：{} / {}", lesson.title, note.title);
+
+    // 四、想在泛型函数中用 ==，就用 PartialEq 告诉编译器，传进来的值能比较是否相等。
+    // same 的两次调用分别比较整数和字符串。两个实参都只需借用。
+    println!(
+        "约束保证比较：{} / {}",
+        same(&3, &3),
+        same(words.first(), words.second())
+    );
+
+    // 易错点。每次只启用一组反例，观察后恢复注释。
+    //
+    // 1. 编译失败：Pair<T> 的两个字段使用同一个 T。
+    // let _mixed = Pair::new(1, true);
+    // 需要保存不同类型时，可继续用元组 (1, true)，或定义 Pair<T, U>。
+    //
+    // 2. 编译失败：整数没有实现 Summary，不能传给 print_summary。
+    // print_summary(&42);
+    // 要为自定义类型提供这项能力，需要写出对应的 impl Summary for 类型。
+    //
+    // 3. 编译失败：实现 Summary 时要提供必需的 title 方法。
+    // struct Incomplete;
+    // impl Summary for Incomplete {}
+    // 在 impl 中补上 fn title(&self) -> &str { "待补标题" }，可以继续使用默认的 summary。
+    //
+    // 4. 编译失败：无约束的 T 没有保证支持 ==。
+    // fn same_without_bound<T>(left: &T, right: &T) -> bool {
+    //     left == right
+    // }
+    // 即使只想用整数来调用它，也要在定义处声明 T: PartialEq。
+}
+
+// <T> 引入类型参数，T 由调用处的类型决定。同一次调用中，参数和返回值都使用这个类型。
 fn identity<T>(value: T) -> T {
-    // 按值接收并返回：传入 String 时会移动所有权，再把所有权交给调用者。
-    // 泛型不会自动克隆数据；是否复制仍由第 4 课讲过的 Copy 等规则决定。
+    // 按值传入 String 会移动所有权，函数把这个值交给调用者。
+    // 如果传的是实现 Copy 的整数，调用者原来的绑定还可继续使用。
     value
 }
 
-// 二、泛型结构体：两个字段共享一个 T，因此每个 Pair 实例的两个元素类型相同。
-// Pair<i32> 与 Pair<String> 是不同的具体类型，但复用同一份结构定义。
 struct Pair<T> {
     first: T,
     second: T,
 }
 
-// impl<T> 先声明这段实现所使用的类型参数，再把方法实现给 Pair<T>。
-// 这里没有额外的 trait 约束，所以这些方法可以用于不同元素类型的 Pair。
+// impl<T> 声明这组方法也使用 T，再用 Pair<T> 指出把方法加给哪个类型。
 impl<T> Pair<T> {
     fn new(first: T, second: T) -> Self {
         Self { first, second }
     }
 
-    // 返回 &T 借用字段，避免为了读取 String 等数据就复制它或移走它。
-    // 返回的引用借自 self，不能比拥有这个 Pair 的值活得更久。
+    // &T 从配对中借用元素。读取不需要调用 clone，也不会移动配对中的字段。
     fn first(&self) -> &T {
         &self.first
     }
@@ -48,17 +96,14 @@ impl<T> Pair<T> {
     }
 }
 
-// 三、trait 定义一组行为约定，让不同类型都能提供调用者需要的方法。
-// 目前可以将 Summary 理解成“能提供标题和摘要”的共同接口。
+// trait 给一项共同能力起名字。实现 Summary 的类型能提供标题和摘要。
 trait Summary {
-    // 只有签名、以分号结束的是必需方法，具体类型的实现必须提供方法体。
-    // &self 借用接收者；返回 &str 借用标题内容，不为读取标题创建独立副本。
+    // 只有签名的必需方法需要由每个实现提供。这里返回借用的标题。
     fn title(&self) -> &str;
 
-    // 有方法体的是默认方法；实现者可以直接使用，也可以提供自己的版本。
-    // 默认方法可以调用同一 trait 中的其他方法，包括上面的必需方法。
+    // 有方法体的 summary 可以直接用，也可以由具体类型重写。
     fn summary(&self) -> String {
-        // format! 与 println! 都支持占位符；format! 创建 String 作为结果，不输出。
+        // format! 使用与 println! 相同的格式化写法，把结果放进新的 String。
         format!("学习：{}", self.title())
     }
 }
@@ -67,12 +112,10 @@ struct Lesson {
     title: String,
 }
 
-// impl Summary for Lesson 表示 Lesson 承诺满足 Summary 的方法约定。
 impl Summary for Lesson {
     fn title(&self) -> &str {
         self.title.as_str()
     }
-    // 不写 summary，调用时就使用 trait 给出的默认版本。
 }
 
 struct Note {
@@ -84,91 +127,31 @@ impl Summary for Note {
         self.title.as_str()
     }
 
-    // 为 Note 提供专用摘要；它仍然满足相同的 Summary 接口。
     fn summary(&self) -> String {
         format!("笔记：{}", self.title())
     }
 }
 
-// 四、where T: Summary 是 trait 约束：只接收实现 Summary 的具体类型。
-// 同样可以写成 fn print_summary<T: Summary>(item: &T)，含义相同。
-// where 把约束放到单独位置，约束较多时更容易阅读。
+// where T: Summary 是 trait 约束，意思是 T 必须实现 Summary。
+// 也可以直接写 fn print_summary<T: Summary>(item: &T)。约束较多时，where 便于逐条读。
 fn print_summary<T>(item: &T)
 where
     T: Summary,
 {
-    // 编译器依据 Summary 约束，确认任何允许传入的 T 都具有 summary 方法。
-    // 函数体只能使用约束保证的操作，不能凭空假定 T 支持加法、比较或某个字段。
+    // 约束保证可以调用 summary。参数 &T 只借用数据，调用者保留原来的值。
     println!("共同接口：{}", item.summary());
 }
 
-// 标准库的 PartialEq 描述相等比较能力；约束保证函数体可以使用 ==。
-// 接收 &T 只借用两个输入，不要求 T 支持 Copy，也不创建副本。
+// PartialEq 是标准库提供的 trait，表达用 == 和 != 比较两个值的能力。
 fn same<T: PartialEq>(left: &T, right: &T) -> bool {
     left == right
 }
 
-fn main() {
-    // 五、类型推断：由实参决定本次调用的 T；这两次分别是 i32 与 String。
-    // 也可以写 identity::<i32>(8) 显式指定类型，和第 7 课 parse::<u32>() 类似。
-    let number = identity(8);
-    let text = identity(String::from("Rust"));
-    println!("泛型函数：{number} / {text}");
-
-    let numbers = Pair::new(3, 5); // 推断为 Pair<i32>，无需每次都写类型注解。
-    println!("整数配对：{} / {}", numbers.first(), numbers.second());
-
-    let words: Pair<String> = Pair::new(String::from("泛型"), String::from("trait"));
-    println!("文本配对：{} / {}", words.first(), words.second());
-    // Pair 的读取方法只需要借用，所以无需为了这些方法添加 T: Copy 或 T: Clone。
-    // 需要独立副本时才考虑 Clone 约束；需要按复制规则取值时再考虑 Copy 约束。
-    println!(
-        "约束保证比较：{} / {}",
-        same(&3, &3),
-        same(words.first(), words.second())
-    ); // 两次调用的 T 分别是 i32 与 String；类型不同仍复用同一比较逻辑。
-
-    let lesson = Lesson {
-        title: String::from("泛型"),
-    };
-    let note = Note {
-        title: String::from("trait"),
-    };
-    print_summary(&lesson); // 使用默认摘要方法。
-    print_summary(&note); // 使用 Note 自己的摘要方法。
-    // 类型参数在编译期确定；这两次调用分别使用满足约束的 Lesson 和 Note。
-    // &T 只是借用，所以调用后仍可以使用原来的所有者。
-    println!("调用后仍可读取：{} / {}", lesson.title, note.title);
-
-    // 常见编译错误 1：同一个 T 不能在一次构造中同时代表整数与 bool。
-    // 观察方法：只取消下一行开头的 //，运行本课命令，观察后恢复注释。
-    // let mixed = Pair::new(1, true);
-    // 修复：两个元素使用相同类型；需要混合类型时可使用已学过的元组 (1, true)。
-
-    // 常见编译错误 2：传入的类型没有实现函数要求的 trait。
-    // 观察方法：只取消下一行开头的 //，运行本课命令。
-    // print_summary(&42);
-    // 修复：传入已实现 Summary 的 Lesson 或 Note，或为自己的类型实现此 trait。
-    // 单纯具有同名字段或方法也不等于已实现 Summary，必须有对应的 impl。
-}
-
-// 常见编译错误 3：impl 声明了 trait 实现，却遗漏必需方法。
-// 观察方法：同时取消下面两行代码的 //；即使不创建实例，也会检查实现是否完整。
-// struct Incomplete {}
-// impl Summary for Incomplete {}
-// 修复：在 impl 中补上 fn title(&self) -> &str { "待补标题" }。
-// summary 已有默认方法体，可以不重复实现。
-
-// 常见编译错误 4：无约束的类型参数没有保证支持相等比较。
-// 观察方法：同时取消下面三行代码的 //；无需调用该函数，也会检查它的函数体。
-// fn same_without_bound<T>(left: T, right: T) -> bool {
-//     left == right
-// }
-// 修复：将 <T> 改为 <T: PartialEq>，可对照上面可以编译运行的 same 函数。
-// 即使你计划只传整数，也必须在泛型定义处写明函数体需要的能力。
-// 每次只启用一个反例，观察后恢复注释，再执行最终检查。
-
-// 练习（先预测，再修改、运行核对）：
-// 1. 用 identity 传入 char，并创建一个 Pair<char>；解释哪些地方靠类型推断确定 T。
-// 2. 删除 Note 中完整的 summary 方法，保留 title，预测它会改用什么默认输出。
-// 3. 为 Lesson 覆写 summary，加入“课程”前缀，确认 print_summary 函数本身无需修改。
+// 练习。先预测，再改动一处并运行核对。
+// 1. 用 identity('学') 传入 char，再创建一个 Pair<char> 并输出两个元素。
+// 2. 删掉 Note 的 summary 方法，保留 title。预测调用 print_summary(&note) 的输出。
+// 3. 尝试 same(&lesson, &lesson)，观察为什么编译器拒绝。给 Lesson 加上
+//    #[derive(PartialEq)]，确认编译器可根据字段生成 PartialEq 实现。
+//
+// 下一课：泛型函数通过约束接收有共同能力的类型。第 9 课会看到如何用闭包指定逐项操作，
+// 以及迭代器如何让这些操作用于不同的序列。
