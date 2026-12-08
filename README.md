@@ -1,6 +1,6 @@
 # Rust 与密码学库学习
 
-`rust_basics/` 提供十个只用标准库的 Rust 基础示例，语法和概念见 [Rust 基础手册](rust_basics/rust_basics_notes.md)。`artworks_basics/A_algebra/` 有 15 个可运行的基础与代数示例，从整数数论、有限域和多项式讲到椭圆曲线、配对和序列化。A、C、Z 三个板块的课程顺序和目录见 [arkworks 教学提纲](artworks_basics/artworks_basics_notes.md)。
+`rust_basics/` 提供十个只用标准库的 Rust 基础示例，语法和概念见 [Rust 基础手册](rust_basics/rust_basics_notes.md)。`arkworks_basics/A_algebra/` 有 16 个可运行的基础与代数示例，从整数数论、有限域和多项式讲到椭圆曲线、配对和序列化。A、C、Z 三个板块各自从 A00、C01、Z01 起编，课程顺序与前置知识见 [arkworks 教学提纲](arkworks_basics/artworks_basics_notes.md)。
 
 ## 快速开始
 

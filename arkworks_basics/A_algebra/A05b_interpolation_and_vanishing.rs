@@ -1,12 +1,12 @@
 // 第 A05b 课　插值与消失多项式
 // 在仓库根目录运行 cargo run --example A05b_interpolation_and_vanishing
 // 前置知识是第 A05a 课的系数表示和多项式求值。
-// 学习目标是从求值表恢复系数，并用消失多项式的余式检查逐点相等。
+// 学习目标是用拉格朗日插值从求值表恢复系数，并用对消失多项式取余来检查两多项式是否在取样点上相等。
 //
 // 预期输出（不含 Cargo 提示）
 // 插值得到 R(t) = 2 + 3t + 4t²
 // Z_H 在 3 个取样点上都为零
-// W - R 除以 Z_H，商在 t = 3 处的值为 6，余式为零 true
+// W − R 除以 Z_H，商在 t = 3 处的值为 6，余式为零
 // 修改后余式在 H 上的值 [1, 0, 0]
 
 use ark_bls12_381::Fr;
@@ -17,7 +17,7 @@ use ark_poly::{
 };
 
 fn main() {
-    // 1. 只给出三个互异横坐标及其求值。次数小于 3 的插值多项式唯一。
+    // 1. 只给出三个互异的取样点及其对应值，就能唯一确定一个次数小于 3 的插值多项式。
     let samples = [(0_u64, 2_u64), (1, 9), (2, 24)].map(|(x, y)| (Fr::from(x), Fr::from(y)));
     let interpolation = lagrange_interpolate(&samples).expect("插值点的横坐标互异");
     let coefficients = [2_u64, 3, 4].map(Fr::from);
@@ -31,9 +31,9 @@ fn main() {
     // 重复横坐标会让某个基多项式的分母为零，无法按这个公式取逆元。
     assert!(lagrange_interpolate(&[samples[0], samples[0]]).is_none());
 
-    // 2. H 是取样点的集合。每个 x ∈ H 都贡献一个因子 (t - x)。
-    // 对库的 EvaluationDomain，可调用 domain.vanishing_polynomial() 直接得到稀疏多项式。
-    // 本例逐项相乘，适用于这样任意选取的互异点。
+    // 2. 取样点集合 H = {0, 1, 2} 的消失多项式 Z_H(t) = ∏_{x∈H} (t − x)。
+    // 对任意互异的取样点都可逐项相乘。若 H 由库的 EvaluationDomain 表示，
+    // 可直接用 domain.vanishing_polynomial() 得到稀疏形式的消失多项式。
     let mut vanishing = DensePolynomial::from_coefficients_slice(&[Fr::ONE]);
     for (point, _) in samples {
         vanishing = vanishing.naive_mul(&linear_factor(point));
@@ -44,8 +44,8 @@ fn main() {
     }
     println!("Z_H 在 {} 个取样点上都为零", samples.len());
 
-    // 3. 令 W(t) = R(t) + Z_H(t) · (3 + t)，两者在 H 上的求值保持相同。
-    // 用 W - R 除以 Z_H，核对商 3 + t 和余式 0。
+    // 3. W 和 R 在 H 上逐点相等，当且仅当 Z_H 整除 W − R。
+    // 令 W(t) = R(t) + Z_H(t) · (3 + t)，再带余除以 Z_H，核对商 3 + t 和余式 0。
     let expected_quotient = DensePolynomial::from_coefficients_slice(&[3_u64, 1].map(Fr::from));
     let offset = vanishing.naive_mul(&expected_quotient);
     let candidate = &interpolation + &offset;
@@ -61,9 +61,8 @@ fn main() {
     assert_eq!(quotient, expected_quotient);
     assert!(remainder.is_zero());
     println!(
-        "W - R 除以 Z_H，商在 t = 3 处的值为 {}，余式为零 {}",
-        quotient.evaluate(&Fr::from(3_u64)),
-        remainder.is_zero()
+        "W − R 除以 Z_H，商在 t = 3 处的值为 {}，余式为零",
+        quotient.evaluate(&Fr::from(3_u64))
     );
 
     // 4. 保持 W 和取样点不变，将 t = 0 处声明的值减 1，再从改后的求值表插值。
@@ -75,7 +74,7 @@ fn main() {
         .divide_with_q_and_r(&divisor)
         .expect("Z_H 是非零多项式");
 
-    // W - R' = Z_H · Q' + 余式。在 H 上第一项为零，余式的求值就是两者的差。
+    // W − R' = Z_H · Q' + 余式。在 H 上第一项为零，余式的求值就是 W 与 R' 的求值之差。
     assert!(!remainder.is_zero());
     assert!(remainder.degree() < vanishing.degree());
     let [at_zero, at_one, at_two] = samples.map(|(point, _)| remainder.evaluate(&point));
@@ -117,8 +116,8 @@ fn lagrange_interpolate(samples: &[(Fr, Fr)]) -> Option<DensePolynomial<Fr>> {
 
 // 练习（先手算，再修改断言，最后运行核对）
 // 1. 把取样对的顺序倒过来，检查插值系数和消失多项式是否改变。
-// 2. 将偏移多项式的商 3 + t 改成常数 5，预测整除检查和商的求值。
+// 2. 将 W − R 中的因子 3 + t 改成常数 5，预测整除检查和商的求值。
 // 3. 改动 t = 1 处的声明，预测余式在 H 上哪一个位置将变成非零。
 //
 // 第 A06 课用带余除法求多项式 GCD，再用不可约多项式构造扩域。
-// 第 A07 课在由单位根生成的求值域上用 FFT 批量求值，再用 IFFT 恢复系数。
+// 第 A07 课在由单位根生成的求值域上用 NTT 批量求值，再用 INTT 恢复系数。

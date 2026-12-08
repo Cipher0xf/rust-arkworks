@@ -1,4 +1,4 @@
-//! 第 A01、A02 课共用的整数模幂。
+//! 第 A01、A02a、A02b 课共用的整数模幂。
 
 /// 用平方–乘法计算 `base^exponent mod modulus`。模数为 0 时返回 `None`。
 /// 教学实现。任意精度整数可用 `num_bigint::BigUint::modpow`，该接口要求模数非零。

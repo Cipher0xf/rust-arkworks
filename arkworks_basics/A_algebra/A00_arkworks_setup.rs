@@ -1,22 +1,22 @@
-// 第 A00 课：项目入门
-// 运行：cargo run --quiet --example A00_arkworks_setup
-// 前置：会在项目根目录打开终端，了解 Rust 的变量、整数和函数。
-// 目标：找到 Cargo 示例入口，构造两个 Fr 元素并核对它们的和。
+// 第 A00 课　项目入门
+// 在仓库根目录运行 cargo run --example A00_arkworks_setup
+// 前置知识是 Rust 的变量、整数和函数，以及在终端运行 Cargo 命令的方法。
+// 学习目标是运行一个 Cargo 示例，构造两个 Fr 元素并核对它们的和。
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // Fr 加法：3 + 4 = 7
 
-// Cargo.toml 中的依赖写作 ark-bls12-381，Rust 路径使用下划线。
-// Fr 是 BLS12-381 的标量域类型。有限域运算相关的 trait 由 ark-ff 提供。
+// Cargo.toml 中的依赖名是 `ark-bls12-381`，在 Rust 路径中写作 `ark_bls12_381`。
+// Fr 表示 BLS12-381 的标量域。有限域运算相关的 trait 由 `ark-ff` 提供。
 use ark_bls12_381::Fr;
 
 fn main() {
-    // 用 Fr::from 把两个 u64 分别转换为域元素。Fr 决定加法使用的模数。
+    // 用 Fr::from 把两个 u64 转换为域元素。加法按 Fr 的模数取模。
     let left = Fr::from(3_u64);
     let right = Fr::from(4_u64);
     let sum = left + right;
 
-    // 用同一个域中的 7 核对结果。断言失败时，程序会指出预期值和实际值。
+    // 用同一个域中的 7 核对结果。断言失败时会显示比较的两个值。
     assert_eq!(sum, Fr::from(7_u64));
     println!("Fr 加法：{left} + {right} = {sum}");
 
@@ -29,4 +29,4 @@ fn main() {
 // 1. 把右操作数改成 8，先修正断言中的预期值，再运行示例。
 // 2. 用乘法替换加法，同时更新断言和输出，核对结果。
 //
-// 下一课会在整数上练习模幂、模逆和同余式合并。
+// 第 A01 课会用整数练习模幂、模逆和同余式合并。

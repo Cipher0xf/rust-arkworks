@@ -1,7 +1,7 @@
 // 第 A10b 课　多标量乘法（MSM）
 // 在仓库根目录运行 cargo run --example A10b_msm
 // 前置知识是第 A10a 课的 G1 群、标量乘法与仿射坐标。
-// 学习目标是把一组标量和曲线点按位置配对，计算各项标量乘法的和。
+// 学习目标是把标量和曲线点逐项对应，计算每个点的标量倍数之和。
 //
 // 预期输出（不含 Cargo 提示）
 // MSM 与逐项标量乘法后相加一致：true
@@ -12,21 +12,23 @@ use ark_bls12_381::{Fr, G1Projective};
 use ark_ec::{CurveGroup, PrimeGroup, VariableBaseMSM};
 
 fn main() {
-    // 1. 用生成元 G 的三个倍点作为输入，这样可以手算核对结果。
+    // 1. 用生成元的倍数 G、[2]G 和 [3]G 作为输入，方便手算核对结果。
     // 标量属于 Fr。第 i 个标量乘以第 i 个点，再把所有乘积相加。
     let generator = G1Projective::generator();
-    let points = [
+    let projective_points = [
         generator,
         generator * Fr::from(2_u64),
         generator * Fr::from(3_u64),
     ];
     let scalars = [2_u64, 3, 4].map(Fr::from);
 
-    // 2. G1 的 msm 接收仿射点，返回射影点。这里逐点转换，整批转换可用 G1Projective::normalize_batch(&points)。
-    let bases = points.map(CurveGroup::into_affine);
-    let result = G1Projective::msm(&bases, &scalars).expect("点与标量的数量相同");
+    // 2. G1 的 msm 接收仿射点，返回射影点。这里逐点转换，也可用 `G1Projective::normalize_batch` 批量转换。
+    let affine_bases = projective_points.map(CurveGroup::into_affine);
+    let result = G1Projective::msm(&affine_bases, &scalars).expect("点与标量的数量相同");
     // 逐项乘加展示 MSM 的定义，用来核对上面直接调用库接口的结果。
-    let separate_sum = points[0] * scalars[0] + points[1] * scalars[1] + points[2] * scalars[2];
+    let separate_sum = projective_points[0] * scalars[0]
+        + projective_points[1] * scalars[1]
+        + projective_points[2] * scalars[2];
     let same_result = result == separate_sum;
     assert!(same_result);
     println!("MSM 与逐项标量乘法后相加一致：{same_result}");
@@ -37,18 +39,18 @@ fn main() {
 
     // 4. 删减标量输入，保留所有点。msm 返回 Err，里面的数是两个长度中的较小值。
     let fewer_scalars = &scalars[..2];
-    let mismatch = G1Projective::msm(&bases, fewer_scalars);
+    let mismatch = G1Projective::msm(&affine_bases, fewer_scalars);
     assert_eq!(mismatch, Err(2));
     let shorter_length = mismatch.expect_err("两组输入的长度不同");
     println!(
         "长度不一致：{} 个点、{} 个标量，返回 Err({shorter_length})",
-        bases.len(),
+        affine_bases.len(),
         fewer_scalars.len()
     );
 
-    // 易错点。msm_unchecked 只计算两组输入中能够配对的前缀。
+    // msm_unchecked 只计算两组输入的可配对部分，其长度取两组输入中较短的一个。
     // 取消这组注释，观察截短输入后仍得到曲线点的情形，再恢复注释。
-    // let partial_sum = G1Projective::msm_unchecked(&bases, fewer_scalars);
+    // let partial_sum = G1Projective::msm_unchecked(&affine_bases, fewer_scalars);
     // assert_eq!(partial_sum, generator * Fr::from(8_u64));
     // assert_ne!(partial_sum, result);
 }

@@ -1,7 +1,7 @@
-// 第 A01 课 整数模运算与 CRT
-// 在仓库根目录运行 cargo run --quiet --example A01_integer_modular_arithmetic
+// 第 A01 课　整数模运算与 CRT
+// 在仓库根目录运行 cargo run --example A01_integer_modular_arithmetic
 // 前置知识是第 A00 课的 Cargo 示例和 Rust 基础课的循环、整数类型与 Option。
-// 学习目标是求最大公约数和最小公倍数，验证 Bézout 等式，计算模幂、模逆与合并后的同余。
+// 学习目标是求最大公约数和最小公倍数，验证 Bézout 等式，计算模幂和模逆，并用中国剩余定理（CRT）合并同余式。
 //
 // 预期输出（不含 Cargo 提示）
 // gcd(48, 18) = 6，lcm(48, 18) = 144
@@ -13,9 +13,10 @@
 // 模 6 余 2、模 8 余 4，合并为模 24 余 20
 // 模 6 余 2、模 8 余 3，合并结果 = None
 
-mod integer_modular;
+// 从模块名跳转到 `modular.rs`，可查看用平方–乘法求模幂的实现。
+mod modular;
 
-use integer_modular::modular_pow;
+use modular::modular_pow;
 
 fn main() {
     // 1. 辗转相除每步用较小数和余数替换原来的两个数，到余数为 0 时停止。
@@ -39,7 +40,7 @@ fn main() {
     assert_eq!(240 * x + 46 * y, i128::from(divisor));
     println!("240 × ({x}) + 46 × {y} = {divisor}");
 
-    // 3. 13 = 8 + 4 + 1，平方–乘法只需把这三项对应的模幂相乘。
+    // 3. 13 = 8 + 4 + 1。连续平方得到 3 的 1、2、4、8 次幂，再选取指数为 1、4、8 的三项相乘。
     let power = modular_pow(3, 13, 17).expect("模数 17 有效");
     assert_eq!(power, 3_u64.pow(13) % 17);
     assert_eq!(power, 12);
@@ -48,8 +49,8 @@ fn main() {
     assert_eq!(modular_pow(3, 13, 0), None);
     println!("3^13 mod 17 = {power}");
 
-    // 4. gcd(a, m) = 1 时，Bézout 等式对 m 取模后得到 a·x ≡ 1。
-    // 模 12 时，5 与 12 互质，6 与 12 的最大公约数是 6。6·2 ≡ 0 说明 6 是零因子。
+    // 4. gcd(a, m) = 1 时，Bézout 等式对 m 取模后得到 a·x ≡ 1 (mod m)。
+    // 模 12 时，5 与 12 互素，6 与 12 的最大公约数是 6。6·2 ≡ 0 说明 6 是零因子。
     let inverse_five = modular_inverse(5, 12);
     let inverse_six = modular_inverse(6, 12);
     assert_eq!(inverse_five, Some(5));
@@ -57,7 +58,8 @@ fn main() {
     assert_eq!(inverse_six, None);
     println!("模 12 的逆元，5 → {inverse_five:?}，6 → {inverse_six:?}");
 
-    // 5. 合并同余。模数互质时总能合并。模数不互质时，两个余数对最大公约数取模后必须相同。
+    // 5. 当两个余数对模数的最大公约数同余时，两个同余式相容，解在模最小公倍数下唯一。
+    // 模数互素时，最大公约数为 1，因此任意两个余数都满足相容条件。
     let coprime = merge_congruences((2, 3), (3, 5)).expect("模 3 和模 5 可以合并");
     assert_eq!(coprime, (8, 15));
     assert_eq!((coprime.0 % 3, coprime.0 % 5), (2, 3));
@@ -99,19 +101,19 @@ fn checked_lcm(a: u64, b: u64) -> Option<u64> {
 
 // 教学实现。也可在 i128 上调用 `num_integer::Integer::extended_gcd`，得到最大公约数和两个有符号的 Bézout 系数。
 fn extended_gcd(a: u64, b: u64) -> (u64, i128, i128) {
-    let (mut previous, mut remainder) = (a, b);
+    let (mut previous_remainder, mut remainder) = (a, b);
     let (mut previous_x, mut x) = (1_i128, 0_i128);
     let (mut previous_y, mut y) = (0_i128, 1_i128);
     while remainder != 0 {
-        let quotient = previous / remainder;
-        (previous, remainder) = (remainder, previous % remainder);
+        let quotient = previous_remainder / remainder;
+        (previous_remainder, remainder) = (remainder, previous_remainder % remainder);
 
-        // 余数由前两项相减得到，它的两个 Bézout 系数遵循同样的递推。
+        // r_new = r_previous − q·r。余数的两个 Bézout 系数也按这个关系更新。
         let quotient = i128::from(quotient);
         (previous_x, x) = (x, previous_x - quotient * x);
         (previous_y, y) = (y, previous_y - quotient * y);
     }
-    (previous, previous_x, previous_y)
+    (previous_remainder, previous_x, previous_y)
 }
 
 // 教学实现。任意精度整数可用 `num_bigint::BigUint::modinv`，该接口要求模数非零。
@@ -123,8 +125,8 @@ fn modular_inverse(value: u64, modulus: u64) -> Option<u64> {
     (divisor == 1).then(|| coefficient.rem_euclid(i128::from(modulus)) as u64)
 }
 
-// 教学实现。用扩展欧几里得算法合并同余，覆盖模数互质和模数有公因子的相容情况。
-// 同余项以 (余数, 模数) 表示。返回标准代表元和合并后的模数。
+// 教学实现。用扩展欧几里得算法合并同余，覆盖模数互素和模数有公因子的相容情况。
+// 每条同余式用 (余数, 模数) 表示。返回的代表元在 0 到新模数减 1 之间。
 // 模数为 0、同余不相容或最小公倍数超出 u64 时返回 None。
 fn merge_congruences((a, m): (u64, u64), (b, n): (u64, u64)) -> Option<(u64, u64)> {
     if m == 0 || n == 0 {
@@ -133,19 +135,20 @@ fn merge_congruences((a, m): (u64, u64), (b, n): (u64, u64)) -> Option<(u64, u64
 
     // 写成 x = a + m·t，将第二条同余化为 m·t ≡ b − a (mod n)。
     let (divisor, coefficient, _) = extended_gcd(m, n);
-    let delta = i128::from(b) - i128::from(a);
+    let difference = i128::from(b) - i128::from(a);
     let common = i128::from(divisor);
-    if delta % common != 0 {
+    if difference % common != 0 {
         return None;
     }
 
-    // 同除以 gcd(m,n) 后，Bézout 系数就是 m/g 在模 n/g 下的逆元。
+    // 设 g = gcd(m, n)，Bézout 等式中的 m 的系数为 u。同除以 g 得 (m/g)·u ≡ 1 (mod n/g)。
+    // 因此 t ≡ ((b − a)/g)·u (mod n/g)。
     let reduced_n = i128::from(n / divisor);
-    let rhs = (delta / common).rem_euclid(reduced_n) as u128;
+    let reduced_difference = (difference / common).rem_euclid(reduced_n) as u128;
     let inverse = coefficient.rem_euclid(reduced_n) as u128;
-    let step = rhs * inverse % reduced_n as u128;
+    let multiplier = reduced_difference * inverse % reduced_n as u128;
     let modulus = (m / divisor).checked_mul(n)?;
-    let solution = (u128::from(a) + u128::from(m) * step) % u128::from(modulus);
+    let solution = (u128::from(a) + u128::from(m) * multiplier) % u128::from(modulus);
     Some((solution as u64, modulus))
 }
 

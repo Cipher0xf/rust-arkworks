@@ -1,11 +1,11 @@
-// 第 A03 课：有限域
-// 运行：cargo run --example A03_finite_fields
-// 前置：第 A00 课的 Fr 和 Cargo 示例，第 A01 课的整数模运算，以及 Rust 的 Option。
-// 目标：能解释质数模运算、域元素的乘法逆元，以及为何求逆返回 Option。
+// 第 A03 课　有限域
+// 在仓库根目录运行 cargo run --example A03_finite_fields
+// 前置知识是第 A00 课的 Fr 和 Cargo 示例、第 A01 课的整数模运算，以及 Rust 的 Option。
+// 学习目标是用模素数的运算理解素域，计算乘法逆元，并用 Option 区分求逆的结果。
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // 模 7 加法：(6 + 3) mod 7 = 2
-// Fr 回绕：(p - 1) + 1 等于 0：true
+// Fr 模加法：(r − 1) + 1 等于 0：true
 // Fr 平方：3² = 9
 // Fr 乘法逆元：3 × 3⁻¹ = 1
 // Fr 中 0 的逆元：None
@@ -14,31 +14,31 @@ use ark_bls12_381::Fr;
 use ark_ff::{AdditiveGroup, Field};
 
 fn main() {
-    // 1. 先用小质数看清模运算。模 7 的标准代表元是 0 到 6。
-    // 这里的整数取余用来手算参照。下面的 Fr 运算由 arkworks 自动取模。
+    // 1. 7 是素数，模 7 的剩余类构成素域 F₇，标准代表元是 0 到 6。
+    // 先用整数取余核对加法。下面的 Fr 运算由 arkworks 自动取模。
     let remainder = (6 + 3) % 7;
     assert_eq!(remainder, 2);
     println!("模 7 加法：(6 + 3) mod 7 = {remainder}");
 
-    // Fr 的模数是 BLS12-381 标量域的质数 p。负一的标准代表元是 p - 1。
-    let last_residue = -Fr::ONE;
-    let wraps_to_zero = last_residue + Fr::ONE == Fr::ZERO;
-    assert!(wraps_to_zero);
-    println!("Fr 回绕：(p - 1) + 1 等于 0：{wraps_to_zero}");
+    // Fr 的模数是 BLS12-381 标量域的素数 r。负一的标准代表元是 r − 1。
+    let minus_one = -Fr::ONE;
+    let sum_is_zero = minus_one + Fr::ONE == Fr::ZERO;
+    assert!(sum_is_zero);
+    println!("Fr 模加法：(r − 1) + 1 等于 0：{sum_is_zero}");
 
-    // 2. 从小整数构造域元素。3² 小于 p，因此这次运算的代表元仍是 9。
+    // 2. 从小整数构造域元素。3² 小于 r，所得域元素的标准代表元是 9。
     let x = Fr::from(3_u64);
-    let y = x.square();
-    assert_eq!(y, x * x);
-    assert_eq!(y, Fr::from(9_u64));
-    println!("Fr 平方：3² = {y}");
+    let square = x.square();
+    assert_eq!(square, x * x);
+    assert_eq!(square, Fr::from(9_u64));
+    println!("Fr 平方：3² = {square}");
 
-    // 3. 非零域元素有唯一的乘法逆元。域里的除法等价于乘以分母的逆元。
+    // 3. 非零域元素有唯一的乘法逆元。除以非零元素等价于乘以它的逆元。
     // inverse() 属于 Field trait。这里已知 x 取 3，所以可以用 expect 取出逆元。
     let inverse = x.inverse().expect("3 在 Fr 中有乘法逆元");
     let product = x * inverse;
     assert_eq!(product, Fr::ONE);
-    assert_eq!(y * inverse, x);
+    assert_eq!(square * inverse, x);
     println!("Fr 乘法逆元：3 × 3⁻¹ = {product}");
 
     // 4. 0 乘以任何域元素都得到 0，所以求逆返回 None。
@@ -55,8 +55,8 @@ fn main() {
 }
 
 // 练习（先预测，再改代码运行）
-// 1. 用最后一个代表元与 Fr::from(2_u64) 相加，预测结果，补一条断言。
+// 1. 将 minus_one 与 Fr::from(2_u64) 相加，预测结果并补一条断言。
 // 2. 在 Fr 上求解 2x = 3，再用乘法把解代回等式核对。
 // 3. 将逆元练习的输入改为变量，用 match 分别处理 Some(逆元) 与 None。
 //
-// 第 A04 课会用域元素组成矩阵，并在高斯消元中对主元求逆。
+// 第 A04 课会用域元素组成矩阵，并在高斯–约当消元中对主元求逆。

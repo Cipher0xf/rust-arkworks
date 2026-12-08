@@ -1,7 +1,7 @@
-// 第 A08 课　Reed–Solomon 码
+// 第 A08 课　Reed–Solomon 码（RS 码）
 // 在仓库根目录运行 cargo run --example A08_reed_solomon
 // 前置知识是第 A04 课的矩阵向量乘法和消元，以及第 A05b 课的拉格朗日插值和多项式除法。
-// 学习目标是用两种方式计算 RS 码字，从已知位置的擦除中恢复消息，并定位、纠正一个未知位置的错误。
+// 学习目标是用求值和矩阵乘法生成同一码字，从已知位置的擦除中恢复消息，再定位并纠正一处未知位置的错误。
 //
 // 预期输出（不含 Cargo 提示）
 // 消息系数 = [1, 2, 3]
@@ -14,7 +14,8 @@
 // 纠正后的完整码字 = [1, 6, 17, 34, 57]
 // 原始码字解码成功，错误下标 = None
 
-mod field_linalg;
+// 从模块名跳转到 `linalg.rs` 可查看有限域线性方程组的消元实现。
+mod linalg;
 
 use ark_bls12_381::Fr;
 use ark_ff::{AdditiveGroup, Field, Zero};
@@ -22,7 +23,7 @@ use ark_poly::{
     DenseUVPolynomial, Polynomial,
     univariate::{DenseOrSparsePolynomial, DensePolynomial},
 };
-use field_linalg::{LinearSolution, solve};
+use linalg::{LinearSolution, solve};
 
 const MESSAGE_LENGTH: usize = 3;
 const CODEWORD_LENGTH: usize = 5;
@@ -32,7 +33,7 @@ fn main() {
     // 在五个互异点按顺序求值。码字的第 i 个符号对应 points[i]。
     let message = [1_u64, 2, 3].map(Fr::from);
     let points = [0_u64, 1, 2, 3, 4].map(Fr::from);
-    let codeword = encode(&message, &points);
+    let codeword = encode_rs(&message, &points);
     assert_eq!(codeword, [1_u64, 6, 17, 34, 57].map(Fr::from));
     println!("消息系数 = {}", format_symbols(&message));
     println!("多项式求值码字 = {}", format_symbols(&codeword));
@@ -44,7 +45,7 @@ fn main() {
     assert_eq!(matrix_codeword, codeword);
     println!("生成矩阵编码与多项式求值一致");
 
-    // 3. None 表示已知位置的擦除。剩余三个互异点确定唯一的至多二次多项式。
+    // 3. None 表示已知位置的擦除。其余符号正确时，三个互异点上的值确定唯一的至多二次多项式。
     let mut received = codeword.map(Some);
     let erased = [1, 3];
     for index in erased {
@@ -52,7 +53,7 @@ fn main() {
     }
     let recovered = recover_from_erasures(&points, &received).expect("应能从三个点恢复消息");
     assert_eq!(recovered, message);
-    let restored_codeword = encode(&recovered, &points);
+    let restored_codeword = encode_rs(&recovered, &points);
     assert_eq!(restored_codeword, codeword);
     println!(
         "擦除下标 {} 和 {} 后，恢复的消息系数 = {}",
@@ -62,21 +63,22 @@ fn main() {
     );
     println!("恢复的完整码字 = {}", format_symbols(&restored_codeword));
 
-    // 4. 再擦除一个符号，只剩两个点。允许次数为 2 时，仍有自由选择的系数。
+    // 4. 再擦除一个符号，只剩两个点。两个求值条件不足以确定全部三个系数。
     let remaining = received.iter_mut().find(|symbol| symbol.is_some());
     *remaining.expect("应当还有三个符号") = None;
     assert_eq!(recover_from_erasures(&points, &received), None);
     println!("只剩两个符号时无法唯一恢复");
 
-    // 5. 对于未知位置的错误，解码器收到完整的五个值。
-    // 两个不同的至多二次多项式最多在两个点上取相同的值，所以两个码字至少相差三项。
+    // 5. 遇到未知位置的错误时，解码器仍收到完整的五个值。
+    // 两个不同的至多二次多项式最多在两个点上取值相同，因此两条码字至少相差三项。
+    // 与接收向量最多相差一项的码字至多有一条，所以一处错误可以唯一纠正。
     let mut corrupted = codeword;
     corrupted[2] += Fr::ONE;
-    let corrected = correct_one_error(&points, &corrupted).expect("应能纠正一个错误");
+    let corrected = decode_up_to_one_error(&points, &corrupted).expect("应能纠正一处错误");
     let corrected_index = corrected.corrected_index.expect("应能定位改动的位置");
     assert_eq!(corrected_index, 2);
     assert_eq!(corrected.message, message);
-    let corrected_codeword = encode(&corrected.message, &points);
+    let corrected_codeword = encode_rs(&corrected.message, &points);
     assert_eq!(corrected_codeword, codeword);
     println!(
         "纠正下标 {corrected_index} 的错误，恢复的消息系数 = {}",
@@ -84,25 +86,28 @@ fn main() {
     );
     println!("纠正后的完整码字 = {}", format_symbols(&corrected_codeword));
 
-    let clean = correct_one_error(&points, &codeword).expect("原始码字应能直接恢复");
+    let clean = decode_up_to_one_error(&points, &codeword).expect("原始码字应能解码");
     assert_eq!(clean.message, message);
     assert_eq!(clean.corrected_index, None);
     println!("原始码字解码成功，错误下标 = {:?}", clean.corrected_index);
 
-    // 这组两处改动的值找不到距离至多为 1 的码字。纠错保证只覆盖至多一处错误。
+    // 这组两处改动的值找不到距离至多为 1 的码字。其他两处错误的例子见练习 5。
     let mut two_changes = codeword;
     two_changes[0] += Fr::ONE;
     two_changes[1] += Fr::ONE;
-    assert!(correct_one_error(&points, &two_changes).is_none());
+    assert!(decode_up_to_one_error(&points, &two_changes).is_none());
 }
 
-fn encode(message: &[Fr; MESSAGE_LENGTH], points: &[Fr; CODEWORD_LENGTH]) -> [Fr; CODEWORD_LENGTH] {
+fn encode_rs(
+    message: &[Fr; MESSAGE_LENGTH],
+    points: &[Fr; CODEWORD_LENGTH],
+) -> [Fr; CODEWORD_LENGTH] {
     let polynomial = DensePolynomial::from_coefficients_slice(message);
     points.map(|point| polynomial.evaluate(&point))
 }
 
-// 本例展开第 A05b 课的拉格朗日插值，以展示如何从三个保留值恢复系数。
-// 已有完整、按域顺序排列的求值表时，可用 ark_poly::Evaluations::interpolate()。
+// 教学实现。对互异求值点上的三个正确符号做拉格朗日插值，再取出系数。
+// 已有 ark-poly 求值域上的完整求值表时，可用 `ark_poly::Evaluations::interpolate`。
 fn recover_from_erasures(
     points: &[Fr; CODEWORD_LENGTH],
     received: &[Option<Fr>; CODEWORD_LENGTH],
@@ -135,17 +140,17 @@ fn lagrange_term(point: Fr, value: Fr, other_a: Fr, other_b: Fr) -> Option<[Fr; 
     Some([other_a * other_b, -(other_a + other_b), Fr::ONE].map(|coefficient| coefficient * scale))
 }
 
-struct ErrorCorrection {
+struct DecodedMessage {
     message: [Fr; MESSAGE_LENGTH],
     corrected_index: Option<usize>,
 }
 
-// 教学实现把 Welch–Berlekamp 拆成有限域消元、多项式带余除法和重新编码。
-// 消元复用第 A04 课，带余除法和求值直接调用 ark-poly。
-fn correct_one_error(
+// 教学实现。用 Welch–Berlekamp 解码至多一处错误的接收值。
+// 消元复用第 A04 课，带余除法和重新编码中的多项式求值调用 ark-poly。
+fn decode_up_to_one_error(
     points: &[Fr; CODEWORD_LENGTH],
     received: &[Fr; CODEWORD_LENGTH],
-) -> Option<ErrorCorrection> {
+) -> Option<DecodedMessage> {
     // 这里的 RS 码需要五个互异的取样点。
     if points
         .iter()
@@ -179,7 +184,7 @@ fn correct_one_error(
         LinearSolution::None => return None,
     };
 
-    // 用 N ÷ E 找回 f。候选结果必须整除且次数小于消息长度 3。
+    // 用带余除法找回 f。要求 E 整除 N，且商的次数小于消息长度 3。
     let numerator = DensePolynomial::from_coefficients_slice(&[n0, n1, n2, n3]);
     let locator = DensePolynomial::from_coefficients_slice(&[e, Fr::ONE]);
     let (polynomial, remainder) = DenseOrSparsePolynomial::from(&numerator)
@@ -192,7 +197,7 @@ fn correct_one_error(
     message[..coefficients.len()].copy_from_slice(coefficients);
 
     // 重新编码确定错误的位置。遇到第二处差异时，拒绝这个候选码字。
-    let reencoded = encode(&message, points);
+    let reencoded = encode_rs(&message, points);
     let mut differences = reencoded
         .iter()
         .zip(received)
@@ -202,7 +207,7 @@ fn correct_one_error(
     if differences.next().is_some() {
         return None;
     }
-    Some(ErrorCorrection {
+    Some(DecodedMessage {
         message,
         corrected_index,
     })

@@ -1,5 +1,5 @@
-// 第 A11 课 双线性配对
-// 在仓库根目录运行 cargo run --quiet --example A11_pairing
+// 第 A11 课　双线性配对
+// 在仓库根目录运行 cargo run --example A11_pairing
 // 前置知识是第 A10a 课的曲线群和标量乘法。
 // 学习目标是区分 G1、G2 和目标群 GT，并用 BLS12-381 的生成元验证配对的双线性。
 //
@@ -18,8 +18,9 @@ use ark_ec::{
 use ark_ff::AdditiveGroup;
 
 fn main() {
-    // 1. 配对 e 依次接收 G1 中的点 P 和 G2 中的点 Q，返回 GT 中的元素。
-    // 两个输入群共享标量域 Fr。用各自的生成元可观察到非退化性，配对值不是 GT 的单位元。
+    // 1. 配对 e 依次接收 G1 中的点 P 和 G2 中的点 Q，返回目标群 GT 中的元素。
+    // G1 的坐标在 Fq 中，G2 的坐标在二次扩域 Fq2 中。两群的阶都是 Fr 的模数 r。
+    // GT 是 Fq12 的非零元素乘法群中阶为 r 的子群。检查两个生成元的配对不等于单位元，以观察非退化性。
     let p = G1Projective::generator();
     let q = G2Projective::generator();
     let base_pairing = Bls12_381::pairing(p, q);
@@ -54,7 +55,7 @@ fn main() {
         zero_pairing == target_identity
     );
 
-    // 只把右边的标量改成 4，两个配对值便不同。
+    // 只把第二个输入的标量改成 4。因 e(P, Q) 的阶为 r，3 次幂和 4 次幂不同。
     let different_scalar = Fr::from(4_u64);
     let different_pairing = Bls12_381::pairing(p, q * different_scalar);
     assert_ne!(scaled_g1, different_pairing);
@@ -63,7 +64,7 @@ fn main() {
         scaled_g1 == different_pairing
     );
 
-    // 易错点。下面的参数顺序会导致编译失败，第一项必须来自 G1，第二项必须来自 G2。
+    // 下面的参数顺序会导致编译失败。第一项必须来自 G1，第二项必须来自 G2。
     // let _wrong_order = Bls12_381::pairing(q, p);
 }
 

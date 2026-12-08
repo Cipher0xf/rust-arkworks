@@ -59,60 +59,64 @@ test = true
 
 [[example]]
 name = "A00_arkworks_setup"
-path = "artworks_basics/A_algebra/A00_arkworks_setup.rs"
+path = "arkworks_basics/A_algebra/A00_arkworks_setup.rs"
 
 [[example]]
 name = "A01_integer_modular_arithmetic"
-path = "artworks_basics/A_algebra/A01_integer_modular_arithmetic.rs"
+path = "arkworks_basics/A_algebra/A01_integer_modular_arithmetic.rs"
 
 [[example]]
-name = "A02_primes_and_primitive_roots"
-path = "artworks_basics/A_algebra/A02_primes_and_primitive_roots.rs"
+name = "A02a_primality_and_factorization"
+path = "arkworks_basics/A_algebra/A02a_primality_and_factorization.rs"
+
+[[example]]
+name = "A02b_totient_and_primitive_roots"
+path = "arkworks_basics/A_algebra/A02b_totient_and_primitive_roots.rs"
 
 [[example]]
 name = "A03_finite_fields"
-path = "artworks_basics/A_algebra/A03_finite_fields.rs"
+path = "arkworks_basics/A_algebra/A03_finite_fields.rs"
 
 [[example]]
 name = "A04_field_matrices"
-path = "artworks_basics/A_algebra/A04_field_matrices.rs"
+path = "arkworks_basics/A_algebra/A04_field_matrices.rs"
 
 [[example]]
-name = "A05a_polynomials"
-path = "artworks_basics/A_algebra/A05a_polynomials.rs"
+name = "A05a_univariate_polynomials"
+path = "arkworks_basics/A_algebra/A05a_univariate_polynomials.rs"
 
 [[example]]
 name = "A05b_interpolation_and_vanishing"
-path = "artworks_basics/A_algebra/A05b_interpolation_and_vanishing.rs"
+path = "arkworks_basics/A_algebra/A05b_interpolation_and_vanishing.rs"
 
 [[example]]
 name = "A06_polynomial_gcd_and_extensions"
-path = "artworks_basics/A_algebra/A06_polynomial_gcd_and_extensions.rs"
+path = "arkworks_basics/A_algebra/A06_polynomial_gcd_and_extensions.rs"
 
 [[example]]
-name = "A07_fft"
-path = "artworks_basics/A_algebra/A07_fft.rs"
+name = "A07_ntt_and_convolution"
+path = "arkworks_basics/A_algebra/A07_ntt_and_convolution.rs"
 
 [[example]]
 name = "A08_reed_solomon"
-path = "artworks_basics/A_algebra/A08_reed_solomon.rs"
+path = "arkworks_basics/A_algebra/A08_reed_solomon.rs"
 
 [[example]]
 name = "A09_multilinear_extension"
-path = "artworks_basics/A_algebra/A09_multilinear_extension.rs"
+path = "arkworks_basics/A_algebra/A09_multilinear_extension.rs"
 
 [[example]]
 name = "A10a_elliptic_curves"
-path = "artworks_basics/A_algebra/A10a_elliptic_curves.rs"
+path = "arkworks_basics/A_algebra/A10a_elliptic_curves.rs"
 
 [[example]]
 name = "A10b_msm"
-path = "artworks_basics/A_algebra/A10b_msm.rs"
+path = "arkworks_basics/A_algebra/A10b_msm.rs"
 
 [[example]]
 name = "A11_pairing"
-path = "artworks_basics/A_algebra/A11_pairing.rs"
+path = "arkworks_basics/A_algebra/A11_pairing.rs"
 
 [[example]]
-name = "A12_serialization"
-path = "artworks_basics/A_algebra/A12_serialization.rs"
+name = "A12_canonical_serialization"
+path = "arkworks_basics/A_algebra/A12_canonical_serialization.rs"

@@ -1,5 +1,5 @@
 //! 第 A04 课和第 A08 课共用的有限域线性方程组求解。
-//! ark-ff 0.5 提供域元素的加减乘除和求逆。本模块手写主元选择与行变换，用于展示消元步骤。
+//! 用 ark-ff 0.5 进行域运算，手写主元选择和行变换，逐步构造解集。
 
 use ark_ff::Field;
 
@@ -14,7 +14,7 @@ pub(crate) enum LinearSolution<F, const COLS: usize> {
 }
 
 /// 对增广矩阵 `[A | b]` 做高斯–约当消元，每次行变换同时更新系数和右端项。
-/// 返回系数矩阵 `A` 的秩及解。秩等于非零主元的个数，无解时也返回这个秩。
+/// 返回系数矩阵 `A` 的秩及解。秩等于主元的个数，无解时也返回这个秩。
 /// 若有多个解，所有解都是特解加上零空间基向量的线性组合。
 pub(crate) fn solve<F: Field, const ROWS: usize, const COLS: usize>(
     mut matrix: [[F; COLS]; ROWS],
@@ -55,7 +55,7 @@ pub(crate) fn solve<F: Field, const ROWS: usize, const COLS: usize>(
         rank += 1;
     }
 
-    // 从第 rank 行起，A 的系数全是 0。右端若有非零元素，方程组就有矛盾。
+    // 前 rank 行有主元，余下各行的系数全为 0。若其中一行右端非零，方程组就有矛盾。
     if rhs[rank..].iter().any(|&entry| entry != F::ZERO) {
         return (rank, LinearSolution::None);
     }

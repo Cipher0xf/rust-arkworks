@@ -1,7 +1,7 @@
 // 第 A05a 课　一元多项式
-// 在仓库根目录运行 cargo run --example A05a_polynomials
+// 在仓库根目录运行 cargo run --example A05a_univariate_polynomials
 // 前置知识是第 A03 课的有限域运算。
-// 学习目标是用系数构造多项式，并用手算核对求值结果。
+// 学习目标是用系数构造一元多项式，理解系数和求值的区别，并验证多项式相加的结果。
 //
 // 预期输出（不含 Cargo 提示）
 // f 的系数 [1, 2, 1]，次数 2
@@ -13,7 +13,7 @@ use ark_bls12_381::Fr;
 use ark_poly::{DenseUVPolynomial, Polynomial, univariate::DensePolynomial};
 
 fn main() {
-    // 1. 按次数从低到高存放系数。数组下标对应 t 的次数。
+    // 1. 按次数从低到高存放系数，下标对应 t 的次数。构造时会去掉最高次端多余的零。
     let coefficients = [1_u64, 2, 1].map(Fr::from);
     let f = DensePolynomial::from_coefficients_slice(&coefficients);
     let [constant, linear, quadratic] = coefficients;
@@ -26,7 +26,7 @@ fn main() {
         f.degree()
     );
 
-    // 2. f(t) = 1 + 2t + t²。evaluate 借用求值点，返回该点上的域元素。
+    // 2. f(t) = 1 + 2t + t²。evaluate 接收求值点的引用，返回 f 在该点的值。
     let point = Fr::from(3_u64);
     let value = f.evaluate(&point);
     // 展开的算式只用于手算核对。多项式的一般单点求值直接调用 Polynomial::evaluate。
@@ -62,4 +62,4 @@ fn main() {
 // 2. 用 [1, 0, 3] 构造 1 + 3t²，说明中间的 0 对应哪一项。
 // 3. 计算 f(t) + (-t²)，验证最高次项抵消后，degree() 返回 1。
 //
-// 第 A05b 课从若干已知点的求值反过来求系数，这个过程称为插值。
+// 第 A05b 课会用插值在指定的次数上界下从求值表恢复系数。
