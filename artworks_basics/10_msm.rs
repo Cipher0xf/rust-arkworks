@@ -1,0 +1,60 @@
+// 第 10 课　多标量乘法（MSM）
+// 在仓库根目录运行 cargo run --example 10_msm
+// 前置知识是第 09 课的 G1 群、标量乘法与仿射坐标。
+// 学习目标是把一组标量和曲线点按位置配对，计算各项标量乘法的和。
+//
+// 预期输出（不含 Cargo 提示）
+// MSM 与逐项标量乘法后相加一致：true
+// 手算核对：2G + 3(2G) + 4(3G) = 20G
+// 长度不一致：3 个点、2 个标量，返回 Err(2)
+
+use ark_bls12_381::{Fr, G1Projective};
+use ark_ec::{CurveGroup, PrimeGroup, VariableBaseMSM};
+
+fn main() {
+    // 1. 用生成元 G 的三个倍点作为输入，这样可以手算核对结果。
+    // 标量属于 Fr。第 i 个标量乘以第 i 个点，再把所有乘积相加。
+    let generator = G1Projective::generator();
+    let points = [
+        generator,
+        generator * Fr::from(2_u64),
+        generator * Fr::from(3_u64),
+    ];
+    let scalars = [2_u64, 3, 4].map(Fr::from);
+
+    // 2. G1 的 msm 接收仿射点，返回射影点。先把三个输入点转换为仿射表示。
+    let bases = points.map(CurveGroup::into_affine);
+    let result = G1Projective::msm(&bases, &scalars).expect("点与标量的数量相同");
+    let separate_sum = points[0] * scalars[0] + points[1] * scalars[1] + points[2] * scalars[2];
+    let same_result = result == separate_sum;
+    assert!(same_result);
+    println!("MSM 与逐项标量乘法后相加一致：{same_result}");
+
+    // 3. 合并 G 的倍数手算 2 + 3 × 2 + 4 × 3 = 20。
+    assert_eq!(result, generator * Fr::from(20_u64));
+    println!("手算核对：2G + 3(2G) + 4(3G) = 20G");
+
+    // 4. 删减标量输入，保留所有点。msm 返回 Err，里面的数是两个长度中的较小值。
+    let fewer_scalars = &scalars[..2];
+    let mismatch = G1Projective::msm(&bases, fewer_scalars);
+    assert_eq!(mismatch, Err(2));
+    let shorter_length = mismatch.expect_err("两组输入的长度不同");
+    println!(
+        "长度不一致：{} 个点、{} 个标量，返回 Err({shorter_length})",
+        bases.len(),
+        fewer_scalars.len()
+    );
+
+    // 易错点。msm_unchecked 只计算两组输入中能够配对的前缀。
+    // 取消这组注释，观察截短输入后仍得到曲线点的情形，再恢复注释。
+    // let partial_sum = G1Projective::msm_unchecked(&bases, fewer_scalars);
+    // assert_eq!(partial_sum, generator * Fr::from(8_u64));
+    // assert_ne!(partial_sum, result);
+}
+
+// 练习（先手算，再修改断言，最后运行核对）
+// 1. 把第二个标量改成 0，预测原来对应 2G 的那一项会变成什么。
+// 2. 交换前两个标量，手算新的结果。再把前两个点也交换，检查结果是否恢复。
+// 3. 改用两个点和三个标量调用 msm，预测 Err 里是哪个值。
+//
+// 下一课会用 G1 和 G2 的点计算双线性配对。

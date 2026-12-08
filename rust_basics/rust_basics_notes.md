@@ -68,7 +68,7 @@ cargo test --offline --locked                        # 运行默认测试，包�
 cargo test --example 10_modules_and_tests --offline --locked
 ```
 
-`--offline` 让 Cargo 离线运行，`--locked` 要求依赖解析沿用当前锁定文件。当前项目没有第三方依赖，可以离线检查。edition 指定语言规则，Rust 2024 edition 需要 Rust 1.85 或更新版本。
+`--offline` 让 Cargo 离线运行，`--locked` 要求依赖解析沿用当前锁定文件。全目标检查包含 arkworks 示例，依赖需先进入本机缓存。edition 指定语言规则，Rust 2024 edition 需要 Rust 1.85 或更新版本。
 
 `cargo check` 检查编译问题，要观察运行行为还需要执行程序。默认 `cargo test` 会编译示例，并执行配置了 `test = true` 的第 10 课测试。用 `--example 10_modules_and_tests` 可以专门运行该课的测试。
 

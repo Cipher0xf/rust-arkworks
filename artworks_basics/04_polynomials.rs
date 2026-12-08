@@ -1,0 +1,64 @@
+// 第 04 课　一元多项式
+// 在仓库根目录运行 cargo run --example 04_polynomials
+// 前置知识是第 02 课的有限域运算。
+// 学习目标是用系数构造多项式，并用手算核对求值结果。
+//
+// 预期输出（不含 Cargo 提示）
+// f 的系数 [1, 2, 1]，次数 2
+// f(3) = 16，手算值 = 16
+// f(0), f(1), f(3) = [1, 4, 16]
+// (f + g)(3) = 22
+
+use ark_bls12_381::Fr;
+use ark_poly::{DenseUVPolynomial, Polynomial, univariate::DensePolynomial};
+
+fn main() {
+    // 1. 按次数从低到高存放系数。数组下标对应 t 的次数。
+    let coefficients = [1_u64, 2, 1].map(Fr::from);
+    let f = DensePolynomial::from_coefficients_slice(&coefficients);
+    let [constant, linear, quadratic] = coefficients;
+
+    // from_coefficients_slice 和 coeffs 来自 DenseUVPolynomial，degree 来自 Polynomial。
+    assert_eq!(f.coeffs(), &coefficients);
+    assert_eq!(f.degree(), 2);
+    println!(
+        "f 的系数 [{constant}, {linear}, {quadratic}]，次数 {}",
+        f.degree()
+    );
+
+    // 2. f(t) = 1 + 2t + t²。evaluate 借用求值点，返回该点上的域元素。
+    let point = Fr::from(3_u64);
+    let value = f.evaluate(&point);
+    let manual = constant + linear * point + quadratic * point * point;
+    assert_eq!(value, manual);
+    assert_eq!(value, Fr::from(16_u64));
+    println!("f({point}) = {value}，手算值 = {manual}");
+
+    // 3. 求值表的位置由选取的点决定。这里第三项对应 t = 3。
+    let zero = f.evaluate(&Fr::from(0_u64));
+    let one = f.evaluate(&Fr::from(1_u64));
+    let evaluations = [zero, one, value];
+    assert_eq!(evaluations, [1_u64, 4, 16].map(Fr::from));
+    println!("f(0), f(1), f(3) = [{zero}, {one}, {value}]");
+
+    // 易错点。取消下面两行的注释，观察把求值当成系数时为何断言失败，再恢复注释。
+    // let misread = DensePolynomial::from_coefficients_slice(&evaluations);
+    // assert_eq!(misread, f);
+
+    // 4. g(t) = 3 + t。相加时对齐同次项，得到 4 + 3t + t²。
+    let g = DensePolynomial::from_coefficients_slice(&[3_u64, 1].map(Fr::from));
+    let sum = &f + &g;
+    let sum_value = sum.evaluate(&point);
+
+    assert_eq!(sum.coeffs(), &[4_u64, 3, 1].map(Fr::from));
+    assert_eq!(sum_value, value + g.evaluate(&point));
+    assert_eq!(sum_value, Fr::from(22_u64));
+    println!("(f + g)({point}) = {sum_value}");
+}
+
+// 练习（先手算，再修改断言，最后运行核对）
+// 1. 把 g 的系数从 [3, 1] 改成 [1, 3]，预测在 t = 3 时两种写法各得到多少。
+// 2. 用 [1, 0, 3] 构造 1 + 3t²，说明中间的 0 对应哪一项。
+// 3. 计算 f(t) + (-t²)，验证最高次项抵消后，degree() 返回 1。
+//
+// 下一课从若干已知点的求值反过来求系数，这个过程称为插值。

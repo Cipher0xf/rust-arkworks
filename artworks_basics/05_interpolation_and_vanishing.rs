@@ -1,0 +1,118 @@
+// 第 05 课　插值与消失多项式
+// 在仓库根目录运行 cargo run --example 05_interpolation_and_vanishing
+// 前置知识是第 04 课的系数表示和多项式求值。
+// 学习目标是从求值表恢复系数，并用消失多项式的余式检查逐点相等。
+//
+// 预期输出（不含 Cargo 提示）
+// 插值得到 R(t) = 2 + 3t + 4t²
+// Z_H 在 3 个取样点上都为零
+// W - R 除以 Z_H，商在 t = 3 处的值为 6，余式为零 true
+// 修改后余式在 H 上的值 [1, 0, 0]
+
+use ark_bls12_381::Fr;
+use ark_ff::{AdditiveGroup, Field, Zero};
+use ark_poly::{
+    DenseUVPolynomial, Polynomial,
+    univariate::{DenseOrSparsePolynomial, DensePolynomial},
+};
+
+fn main() {
+    // 1. 只给出三个互异横坐标及其求值。次数小于 3 的插值多项式唯一。
+    let samples = [(0_u64, 2_u64), (1, 9), (2, 24)].map(|(x, y)| (Fr::from(x), Fr::from(y)));
+    let interpolation = lagrange_interpolate(&samples).expect("插值点的横坐标互异");
+    let coefficients = [2_u64, 3, 4].map(Fr::from);
+    assert_eq!(interpolation.coeffs(), &coefficients);
+    for (point, value) in samples {
+        assert_eq!(interpolation.evaluate(&point), value);
+    }
+    let [constant, linear, quadratic] = coefficients;
+    println!("插值得到 R(t) = {constant} + {linear}t + {quadratic}t²");
+
+    // 重复横坐标会让某个基多项式的分母为零，无法按这个公式取逆元。
+    assert!(lagrange_interpolate(&[samples[0], samples[0]]).is_none());
+
+    // 2. H 是取样点的集合。每个 x ∈ H 都贡献一个因子 (t - x)。
+    let mut vanishing = DensePolynomial::from_coefficients_slice(&[Fr::ONE]);
+    for (point, _) in samples {
+        vanishing = vanishing.naive_mul(&linear_factor(point));
+    }
+    assert_eq!(vanishing.degree(), samples.len());
+    for (point, _) in samples {
+        assert!(vanishing.evaluate(&point).is_zero());
+    }
+    println!("Z_H 在 {} 个取样点上都为零", samples.len());
+
+    // 3. 令 W(t) = R(t) + Z_H(t) · (3 + t)，两者在 H 上的求值保持相同。
+    // 用 W - R 除以 Z_H，核对商 3 + t 和余式 0。
+    let expected_quotient = DensePolynomial::from_coefficients_slice(&[3_u64, 1].map(Fr::from));
+    let offset = vanishing.naive_mul(&expected_quotient);
+    let candidate = &interpolation + &offset;
+    for (point, value) in samples {
+        assert_eq!(candidate.evaluate(&point), value);
+    }
+
+    let difference = &candidate - &interpolation;
+    let divisor = DenseOrSparsePolynomial::from(&vanishing);
+    let (quotient, remainder) = DenseOrSparsePolynomial::from(&difference)
+        .divide_with_q_and_r(&divisor)
+        .expect("Z_H 是非零多项式");
+    assert_eq!(quotient, expected_quotient);
+    assert!(remainder.is_zero());
+    println!(
+        "W - R 除以 Z_H，商在 t = 3 处的值为 {}，余式为零 {}",
+        quotient.evaluate(&Fr::from(3_u64)),
+        remainder.is_zero()
+    );
+
+    // 4. 保持 W 和取样点不变，将 t = 0 处声明的值减 1，再从改后的求值表插值。
+    let mut altered_samples = samples;
+    altered_samples[0].1 -= Fr::ONE;
+    let altered = lagrange_interpolate(&altered_samples).expect("插值点的横坐标互异");
+    let altered_difference = &candidate - &altered;
+    let (_, remainder) = DenseOrSparsePolynomial::from(&altered_difference)
+        .divide_with_q_and_r(&divisor)
+        .expect("Z_H 是非零多项式");
+
+    // W - R' = Z_H · Q' + 余式。在 H 上第一项为零，余式的求值就是两者的差。
+    assert!(!remainder.is_zero());
+    assert!(remainder.degree() < vanishing.degree());
+    let [at_zero, at_one, at_two] = samples.map(|(point, _)| remainder.evaluate(&point));
+    assert_eq!([at_zero, at_one, at_two], [Fr::ONE, Fr::ZERO, Fr::ZERO]);
+    println!("修改后余式在 H 上的值 [{at_zero}, {at_one}, {at_two}]");
+}
+
+fn linear_factor(root: Fr) -> DensePolynomial<Fr> {
+    // 沿用第 04 课的顺序，先写常数项，再写一次项。
+    DensePolynomial::from_coefficients_slice(&[-root, Fr::ONE])
+}
+
+fn lagrange_interpolate(samples: &[(Fr, Fr)]) -> Option<DensePolynomial<Fr>> {
+    let mut result = DensePolynomial::zero();
+    for (index, &(point, value)) in samples.iter().enumerate() {
+        let mut numerator = DensePolynomial::from_coefficients_slice(&[Fr::ONE]);
+        let mut denominator = Fr::ONE;
+
+        // 构造 L_i(t) = ∏_{j≠i} (t - x_j) / (x_i - x_j)。
+        // L_i 在 x_i 处取 1，在其余取样点取 0。
+        for (other_index, &(other_point, _)) in samples.iter().enumerate() {
+            if index == other_index {
+                continue;
+            }
+            numerator = numerator.naive_mul(&linear_factor(other_point));
+            denominator *= point - other_point;
+        }
+
+        // 将每个基多项式乘以对应的 y_i，再相加。
+        let weight = value * denominator.inverse()?;
+        let term = &numerator * weight;
+        result += &term;
+    }
+    Some(result)
+}
+
+// 练习（先手算，再修改断言，最后运行核对）
+// 1. 把取样对的顺序倒过来，检查插值系数和消失多项式是否改变。
+// 2. 将偏移多项式的商 3 + t 改成常数 5，预测整除检查和商的求值。
+// 3. 改动 t = 1 处的声明，预测余式在 H 上哪一个位置将变成非零。
+//
+// 下一课在由单位根生成的求值域上，用 FFT 批量求值，再用 IFFT 恢复系数。

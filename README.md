@@ -1,6 +1,6 @@
 # Rust 与密码学库学习
 
-`rust_basics/` 提供十个可以独立运行的 Rust 基础示例。只用标准库，适合在接触 arkworks 等密码学库之前打好基础。按顺序学习时从第 1 课开始，忘记某条规则时查阅 [Rust 基础手册](rust_basics/rust_basics_notes.md)。
+`rust_basics/` 提供十个只用标准库的 Rust 基础示例，语法和概念见 [Rust 基础手册](rust_basics/rust_basics_notes.md)。`artworks_basics/` 的基础与代数工具板块包含十二课，从有限域、矩阵和多项式讲到椭圆曲线群、配对和规范序列化。课程顺序和文件见 [arkworks 教学提纲](artworks_basics/artworks_basics_notes.md)。
 
 ## 快速开始
 
@@ -9,9 +9,10 @@
 ```sh
 cargo run
 cargo run --quiet --example 01_variables_and_types
+cargo run --quiet --example 01_arkworks_setup
 ```
 
-第一条命令显示全部课程的运行命令。第二条命令运行第 1 课，`--quiet` 隐藏常规构建提示，方便核对文件开头的预期输出。运行其他课时，把 `--example` 后的名称换成相应文件名去掉 `.rs` 的部分。
+`cargo run` 显示学习导航，后两条命令分别运行 Rust 基础和 arkworks 的第 1 课。`--quiet` 隐藏常规构建提示，方便核对文件开头的预期输出。运行其他课时，把 `--example` 后的名称换成相应文件名去掉 `.rs` 的部分。
 
 ## 学习路线
 
@@ -48,7 +49,7 @@ cargo run --quiet --example 01_variables_and_types
 
 ## 项目结构和检查命令
 
-`src/main.rs` 是学习导航。每节课有自己的 `main`，由 `Cargo.toml` 中的 `[[example]]` 注册为独立目标。新增课程时，在对应主题目录创建源文件，并为它添加唯一的 example 名称和文件路径。后续可在 `arkworks/` 等主题目录添加库的示例及所需依赖。
+`src/main.rs` 是学习导航。每节课有自己的 `main`，由 `Cargo.toml` 中的 `[[example]]` 注册为独立目标。新增课程时，在对应主题目录创建源文件，并为它添加唯一的 example 名称和文件路径。arkworks 示例使用 `Cargo.toml` 的开发依赖。
 
 ```sh
 cargo fmt --all -- --check
@@ -57,4 +58,4 @@ cargo test --example 10_modules_and_tests --offline --locked
 rustdoc --test --edition=2024 rust_basics/rust_basics_notes.md
 ```
 
-这些命令分别检查格式、编译全部目标、运行第 10 课的单元测试、验证手册中的 Rust 代码块。第 10 课也参与默认的 `cargo test`。要自动调整格式，可以运行 `cargo fmt --all`。本项目目前没有第三方依赖，可以离线执行 Cargo 检查。
+这些命令分别检查格式、编译全部目标、运行 Rust 基础第 10 课的单元测试、验证手册中的 Rust 代码块。第 10 课也参与默认的 `cargo test`。要自动调整格式，可以运行 `cargo fmt --all`。首次运行或检查 arkworks 示例时，Cargo 需要取得锁文件中的依赖。可联网执行 `cargo fetch --locked`，缓存齐全后再使用 `--offline`。

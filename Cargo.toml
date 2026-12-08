@@ -2,8 +2,17 @@
 name = "arkworks_basics"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.85"
 
 [dependencies]
+
+# arkworks 用于教学示例。
+[dev-dependencies]
+ark-bls12-381 = "0.5"
+ark-ec = "0.5"
+ark-ff = "0.5"
+ark-poly = "0.5"
+ark-serialize = "0.5"
 
 # 课程按学习主题存放，使用显式路径保留 cargo run --example <名称> 的运行方式。
 
@@ -47,3 +56,51 @@ path = "rust_basics/09_closures_and_iterators.rs"
 name = "10_modules_and_tests"
 path = "rust_basics/10_modules_and_tests.rs"
 test = true
+
+[[example]]
+name = "01_arkworks_setup"
+path = "artworks_basics/01_arkworks_setup.rs"
+
+[[example]]
+name = "02_finite_fields"
+path = "artworks_basics/02_finite_fields.rs"
+
+[[example]]
+name = "03_field_matrices"
+path = "artworks_basics/03_field_matrices.rs"
+
+[[example]]
+name = "04_polynomials"
+path = "artworks_basics/04_polynomials.rs"
+
+[[example]]
+name = "05_interpolation_and_vanishing"
+path = "artworks_basics/05_interpolation_and_vanishing.rs"
+
+[[example]]
+name = "06_fft"
+path = "artworks_basics/06_fft.rs"
+
+[[example]]
+name = "07_reed_solomon"
+path = "artworks_basics/07_reed_solomon.rs"
+
+[[example]]
+name = "08_multilinear_extension"
+path = "artworks_basics/08_multilinear_extension.rs"
+
+[[example]]
+name = "09_elliptic_curves"
+path = "artworks_basics/09_elliptic_curves.rs"
+
+[[example]]
+name = "10_msm"
+path = "artworks_basics/10_msm.rs"
+
+[[example]]
+name = "11_pairing"
+path = "artworks_basics/11_pairing.rs"
+
+[[example]]
+name = "12_serialization"
+path = "artworks_basics/12_serialization.rs"
