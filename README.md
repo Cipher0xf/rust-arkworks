@@ -1,6 +1,6 @@
 # Rust 与密码学库学习
 
-`rust_basics/` 提供十个只用标准库的 Rust 基础示例，语法和概念见 [Rust 基础手册](rust_basics/rust_basics_notes.md)。`artworks_basics/` 的基础与代数工具板块包含十二课，从有限域、矩阵和多项式讲到椭圆曲线群、配对和规范序列化。课程顺序和文件见 [arkworks 教学提纲](artworks_basics/artworks_basics_notes.md)。
+`rust_basics/` 提供十个只用标准库的 Rust 基础示例，语法和概念见 [Rust 基础手册](rust_basics/rust_basics_notes.md)。`artworks_basics/A_algebra/` 有 15 个可运行的基础与代数示例，从整数数论、有限域和多项式讲到椭圆曲线、配对和序列化。A、C、Z 三个板块的课程顺序和目录见 [arkworks 教学提纲](artworks_basics/artworks_basics_notes.md)。
 
 ## 快速开始
 
@@ -9,10 +9,10 @@
 ```sh
 cargo run
 cargo run --quiet --example 01_variables_and_types
-cargo run --quiet --example 01_arkworks_setup
+cargo run --quiet --example A00_arkworks_setup
 ```
 
-`cargo run` 显示学习导航，后两条命令分别运行 Rust 基础和 arkworks 的第 1 课。`--quiet` 隐藏常规构建提示，方便核对文件开头的预期输出。运行其他课时，把 `--example` 后的名称换成相应文件名去掉 `.rs` 的部分。
+`cargo run` 显示学习导航，后两条命令分别运行 Rust 基础第 01 课和 arkworks 第 A00 课。`--quiet` 隐藏常规构建提示，方便核对文件开头的预期输出。运行其他课时，把 `--example` 后的名称换成相应文件名去掉 `.rs` 的部分。
 
 ## 学习路线
 

@@ -1,5 +1,5 @@
-// 第 01 课：项目入门
-// 运行：cargo run --quiet --example 01_arkworks_setup
+// 第 A00 课：项目入门
+// 运行：cargo run --quiet --example A00_arkworks_setup
 // 前置：会在项目根目录打开终端，了解 Rust 的变量、整数和函数。
 // 目标：找到 Cargo 示例入口，构造两个 Fr 元素并核对它们的和。
 //
@@ -20,7 +20,7 @@ fn main() {
     assert_eq!(sum, Fr::from(7_u64));
     println!("Fr 加法：{left} + {right} = {sum}");
 
-    // 易错点（编译失败）。取消下一行注释，再用 cargo check --example 01_arkworks_setup 检查。
+    // 易错点（编译失败）。取消下一行注释，再用 cargo check --example A00_arkworks_setup 检查。
     // let invalid_sum = left + 4_u64;
     // 普通整数要先转换成 Fr，才能和这里的域元素相加。
 }
@@ -29,4 +29,4 @@ fn main() {
 // 1. 把右操作数改成 8，先修正断言中的预期值，再运行示例。
 // 2. 用乘法替换加法，同时更新断言和输出，核对结果。
 //
-// 下一课会用小素数演示模运算，再在 Fr 上检查乘法逆元。
+// 下一课会在整数上练习模幂、模逆和同余式合并。

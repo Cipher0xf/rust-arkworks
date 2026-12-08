@@ -1,6 +1,6 @@
-// 第 05 课　插值与消失多项式
-// 在仓库根目录运行 cargo run --example 05_interpolation_and_vanishing
-// 前置知识是第 04 课的系数表示和多项式求值。
+// 第 A05b 课　插值与消失多项式
+// 在仓库根目录运行 cargo run --example A05b_interpolation_and_vanishing
+// 前置知识是第 A05a 课的系数表示和多项式求值。
 // 学习目标是从求值表恢复系数，并用消失多项式的余式检查逐点相等。
 //
 // 预期输出（不含 Cargo 提示）
@@ -32,6 +32,8 @@ fn main() {
     assert!(lagrange_interpolate(&[samples[0], samples[0]]).is_none());
 
     // 2. H 是取样点的集合。每个 x ∈ H 都贡献一个因子 (t - x)。
+    // 对库的 EvaluationDomain，可调用 domain.vanishing_polynomial() 直接得到稀疏多项式。
+    // 本例逐项相乘，适用于这样任意选取的互异点。
     let mut vanishing = DensePolynomial::from_coefficients_slice(&[Fr::ONE]);
     for (point, _) in samples {
         vanishing = vanishing.naive_mul(&linear_factor(point));
@@ -82,11 +84,14 @@ fn main() {
 }
 
 fn linear_factor(root: Fr) -> DensePolynomial<Fr> {
-    // 沿用第 04 课的顺序，先写常数项，再写一次项。
+    // 沿用第 A05a 课的顺序，先写常数项，再写一次项。
     DensePolynomial::from_coefficients_slice(&[-root, Fr::ONE])
 }
 
 fn lagrange_interpolate(samples: &[(Fr, Fr)]) -> Option<DensePolynomial<Fr>> {
+    // 手写拉格朗日公式可以处理任意互异取样点。对于第 A07 课那样的结构化求值域，
+    // 可用 Evaluations::from_vec_and_domain(values, domain).interpolate() 恢复多项式。
+    // 传入的 values 要与 domain.elements() 的点按顺序对应。
     let mut result = DensePolynomial::zero();
     for (index, &(point, value)) in samples.iter().enumerate() {
         let mut numerator = DensePolynomial::from_coefficients_slice(&[Fr::ONE]);
@@ -115,4 +120,5 @@ fn lagrange_interpolate(samples: &[(Fr, Fr)]) -> Option<DensePolynomial<Fr>> {
 // 2. 将偏移多项式的商 3 + t 改成常数 5，预测整除检查和商的求值。
 // 3. 改动 t = 1 处的声明，预测余式在 H 上哪一个位置将变成非零。
 //
-// 下一课在由单位根生成的求值域上，用 FFT 批量求值，再用 IFFT 恢复系数。
+// 第 A06 课用带余除法求多项式 GCD，再用不可约多项式构造扩域。
+// 第 A07 课在由单位根生成的求值域上用 FFT 批量求值，再用 IFFT 恢复系数。

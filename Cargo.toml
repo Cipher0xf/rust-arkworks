@@ -58,49 +58,61 @@ path = "rust_basics/10_modules_and_tests.rs"
 test = true
 
 [[example]]
-name = "01_arkworks_setup"
-path = "artworks_basics/01_arkworks_setup.rs"
+name = "A00_arkworks_setup"
+path = "artworks_basics/A_algebra/A00_arkworks_setup.rs"
 
 [[example]]
-name = "02_finite_fields"
-path = "artworks_basics/02_finite_fields.rs"
+name = "A01_integer_modular_arithmetic"
+path = "artworks_basics/A_algebra/A01_integer_modular_arithmetic.rs"
 
 [[example]]
-name = "03_field_matrices"
-path = "artworks_basics/03_field_matrices.rs"
+name = "A02_primes_and_primitive_roots"
+path = "artworks_basics/A_algebra/A02_primes_and_primitive_roots.rs"
 
 [[example]]
-name = "04_polynomials"
-path = "artworks_basics/04_polynomials.rs"
+name = "A03_finite_fields"
+path = "artworks_basics/A_algebra/A03_finite_fields.rs"
 
 [[example]]
-name = "05_interpolation_and_vanishing"
-path = "artworks_basics/05_interpolation_and_vanishing.rs"
+name = "A04_field_matrices"
+path = "artworks_basics/A_algebra/A04_field_matrices.rs"
 
 [[example]]
-name = "06_fft"
-path = "artworks_basics/06_fft.rs"
+name = "A05a_polynomials"
+path = "artworks_basics/A_algebra/A05a_polynomials.rs"
 
 [[example]]
-name = "07_reed_solomon"
-path = "artworks_basics/07_reed_solomon.rs"
+name = "A05b_interpolation_and_vanishing"
+path = "artworks_basics/A_algebra/A05b_interpolation_and_vanishing.rs"
 
 [[example]]
-name = "08_multilinear_extension"
-path = "artworks_basics/08_multilinear_extension.rs"
+name = "A06_polynomial_gcd_and_extensions"
+path = "artworks_basics/A_algebra/A06_polynomial_gcd_and_extensions.rs"
 
 [[example]]
-name = "09_elliptic_curves"
-path = "artworks_basics/09_elliptic_curves.rs"
+name = "A07_fft"
+path = "artworks_basics/A_algebra/A07_fft.rs"
 
 [[example]]
-name = "10_msm"
-path = "artworks_basics/10_msm.rs"
+name = "A08_reed_solomon"
+path = "artworks_basics/A_algebra/A08_reed_solomon.rs"
 
 [[example]]
-name = "11_pairing"
-path = "artworks_basics/11_pairing.rs"
+name = "A09_multilinear_extension"
+path = "artworks_basics/A_algebra/A09_multilinear_extension.rs"
 
 [[example]]
-name = "12_serialization"
-path = "artworks_basics/12_serialization.rs"
+name = "A10a_elliptic_curves"
+path = "artworks_basics/A_algebra/A10a_elliptic_curves.rs"
+
+[[example]]
+name = "A10b_msm"
+path = "artworks_basics/A_algebra/A10b_msm.rs"
+
+[[example]]
+name = "A11_pairing"
+path = "artworks_basics/A_algebra/A11_pairing.rs"
+
+[[example]]
+name = "A12_serialization"
+path = "artworks_basics/A_algebra/A12_serialization.rs"

@@ -1,6 +1,6 @@
-// 第 04 课　一元多项式
-// 在仓库根目录运行 cargo run --example 04_polynomials
-// 前置知识是第 02 课的有限域运算。
+// 第 A05a 课　一元多项式
+// 在仓库根目录运行 cargo run --example A05a_polynomials
+// 前置知识是第 A03 课的有限域运算。
 // 学习目标是用系数构造多项式，并用手算核对求值结果。
 //
 // 预期输出（不含 Cargo 提示）
@@ -29,6 +29,7 @@ fn main() {
     // 2. f(t) = 1 + 2t + t²。evaluate 借用求值点，返回该点上的域元素。
     let point = Fr::from(3_u64);
     let value = f.evaluate(&point);
+    // 展开的算式只用于手算核对。多项式的一般单点求值直接调用 Polynomial::evaluate。
     let manual = constant + linear * point + quadratic * point * point;
     assert_eq!(value, manual);
     assert_eq!(value, Fr::from(16_u64));
@@ -61,4 +62,4 @@ fn main() {
 // 2. 用 [1, 0, 3] 构造 1 + 3t²，说明中间的 0 对应哪一项。
 // 3. 计算 f(t) + (-t²)，验证最高次项抵消后，degree() 返回 1。
 //
-// 下一课从若干已知点的求值反过来求系数，这个过程称为插值。
+// 第 A05b 课从若干已知点的求值反过来求系数，这个过程称为插值。

@@ -1,6 +1,6 @@
-// 第 02 课：有限域
-// 运行：cargo run --example 02_finite_fields
-// 前置：第 01 课的 Fr 与 Cargo 示例，Rust 的 Option。
+// 第 A03 课：有限域
+// 运行：cargo run --example A03_finite_fields
+// 前置：第 A00 课的 Fr 和 Cargo 示例，第 A01 课的整数模运算，以及 Rust 的 Option。
 // 目标：能解释质数模运算、域元素的乘法逆元，以及为何求逆返回 Option。
 //
 // 预期输出（不含 Cargo 提示）：
@@ -59,4 +59,4 @@ fn main() {
 // 2. 在 Fr 上求解 2x = 3，再用乘法把解代回等式核对。
 // 3. 将逆元练习的输入改为变量，用 match 分别处理 Some(逆元) 与 None。
 //
-// 下一课会用域元素组成向量和矩阵，并在高斯消元中对主元求逆。
+// 第 A04 课会用域元素组成矩阵，并在高斯消元中对主元求逆。

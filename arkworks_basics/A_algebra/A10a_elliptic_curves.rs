@@ -1,6 +1,6 @@
-// 第 09 课　椭圆曲线群
-// 在仓库根目录运行 cargo run --quiet --example 09_elliptic_curves
-// 前置知识是第 02 课的有限域运算。
+// 第 A10a 课　椭圆曲线群
+// 在仓库根目录运行 cargo run --quiet --example A10a_elliptic_curves
+// 前置知识是第 A03 课的有限域运算。
 // 学习目标是区分坐标域 Fq 和标量域 Fr，验证 G1 中的点加法和标量乘法。
 //
 // 预期输出（不含 Cargo 提示）
@@ -20,7 +20,8 @@ fn main() {
     let affine: G1Affine = generator.into_affine();
     let (x, y) = affine.xy().expect("生成元有仿射坐标");
 
-    // 曲线方程在坐标域 Fq 中计算。这里的平方与乘法均为 Fq 运算。
+    // 展开 Fq 上的曲线方程以便手算核对。可直接调用 G1Affine::is_on_curve() 做曲线检查。
+    // 已确认点在曲线上时，可用 is_in_correct_subgroup_assuming_on_curve() 检查 G1 子群成员资格。
     let curve_constant = Fq::from(4_u64);
     let on_curve = y.square() == x.square() * x + curve_constant;
     assert!(on_curve);
@@ -31,6 +32,7 @@ fn main() {
     println!("射影与仿射转换往返后仍是同一个点：{same_point}");
 
     // 2. 标量来自 Fr，其模数是 G1 的阶。代码中的 G * a 表示数学记号 [a]G。
+    // 这里用点加法和标量乘法相互核对。只需倍点时，可直接调用 generator.double()。
     let two = Fr::from(2_u64);
     let by_addition = generator + generator;
     let by_scalar = generator * two;
@@ -47,7 +49,7 @@ fn main() {
     println!("G + (−G) = O，且 O 的仿射坐标为 None：{is_identity}");
 
     // 易错点。给曲线点做标量乘法时，右侧需要 Fr。把它换成 Fq 会编译失败。
-    // 可取消下一行的注释，用 cargo check --example 09_elliptic_curves 观察诊断，再恢复。
+    // 可取消下一行的注释，用 cargo check --example A10a_elliptic_curves 观察诊断，再恢复。
     // let wrong_scalar = generator * Fq::from(2_u64);
 }
 
@@ -56,4 +58,4 @@ fn main() {
 // 2. 检查 [0]G 的 xy() 返回什么，再试着解释它为什么无法代入仿射曲线方程。
 // 3. 将 [2]G 转成仿射点，取出坐标并检查曲线方程。
 //
-// 下一课会给多个曲线点分别乘以对应标量，再把这些结果相加。
+// 第 A10b 课会给多个曲线点分别乘以对应标量，再把这些结果相加。

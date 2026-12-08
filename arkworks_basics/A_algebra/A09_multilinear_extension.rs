@@ -1,6 +1,6 @@
-// 第 08 课 多线性扩展（MLE）
-// 在仓库根目录运行 cargo run --quiet --example 08_multilinear_extension
-// 前置知识是第 04、05 课的多项式求值与插值。
+// 第 A09 课 多线性扩展（MLE）
+// 在仓库根目录运行 cargo run --quiet --example A09_multilinear_extension
+// 前置知识是第 A05a、A05b 课的多项式求值与插值。
 // 学习目标是按位次组织布尔点的求值表，再用线性插值核对非布尔点上的结果。
 //
 // 预期输出（不含 Cargo 提示）
@@ -61,7 +61,8 @@ fn main() {
     println!("交换中间两项后，f(1, 0) 被解读为 {wrong_value}");
 }
 
-// 经过 (0, at_zero) 和 (1, at_one) 的直线在 t 处的值。
+// 经过 (0, at_zero) 和 (1, at_one) 的直线在 t 处的值。手写两点插值用于核对逐变量折叠。
+// 完整求值可用 ark_poly::Polynomial::evaluate，固定前几个变量可用 MultilinearExtension::fix_variables。
 fn interpolate(at_zero: Fr, at_one: Fr, t: Fr) -> Fr {
     at_zero + t * (at_one - at_zero)
 }

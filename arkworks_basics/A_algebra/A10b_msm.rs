@@ -1,6 +1,6 @@
-// 第 10 课　多标量乘法（MSM）
-// 在仓库根目录运行 cargo run --example 10_msm
-// 前置知识是第 09 课的 G1 群、标量乘法与仿射坐标。
+// 第 A10b 课　多标量乘法（MSM）
+// 在仓库根目录运行 cargo run --example A10b_msm
+// 前置知识是第 A10a 课的 G1 群、标量乘法与仿射坐标。
 // 学习目标是把一组标量和曲线点按位置配对，计算各项标量乘法的和。
 //
 // 预期输出（不含 Cargo 提示）
@@ -22,9 +22,10 @@ fn main() {
     ];
     let scalars = [2_u64, 3, 4].map(Fr::from);
 
-    // 2. G1 的 msm 接收仿射点，返回射影点。先把三个输入点转换为仿射表示。
+    // 2. G1 的 msm 接收仿射点，返回射影点。这里逐点转换，整批转换可用 G1Projective::normalize_batch(&points)。
     let bases = points.map(CurveGroup::into_affine);
     let result = G1Projective::msm(&bases, &scalars).expect("点与标量的数量相同");
+    // 逐项乘加展示 MSM 的定义，用来核对上面直接调用库接口的结果。
     let separate_sum = points[0] * scalars[0] + points[1] * scalars[1] + points[2] * scalars[2];
     let same_result = result == separate_sum;
     assert!(same_result);
@@ -57,4 +58,4 @@ fn main() {
 // 2. 交换前两个标量，手算新的结果。再把前两个点也交换，检查结果是否恢复。
 // 3. 改用两个点和三个标量调用 msm，预测 Err 里是哪个值。
 //
-// 下一课会用 G1 和 G2 的点计算双线性配对。
+// 第 A11 课会用 G1 和 G2 的点计算双线性配对。
