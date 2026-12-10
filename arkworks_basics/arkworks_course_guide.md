@@ -1,6 +1,6 @@
-# arkworks 基础教学提纲
+# arkworks 课程导览
 
-这组课程接在 `rust_basics` 之后。先学习整数数论、有限域上的矩阵与多项式，以及曲线群，再用 Rust 库练习加解密与签名，最后用这些工具理解零知识证明。需要复习泛型、trait、`Result` 或测试时，可以查阅 [Rust 基础手册](../rust_basics/rust_notes.pdf)。
+这组课程接在 `rust_basics` 之后。先学习整数数论、有限域上的矩阵与多项式，以及曲线群，再用 Rust 库练习加解密与签名，最后用这些工具理解零知识证明。可从 [Rust 基础课程导览](../rust_basics/rust_course_guide.md) 跳转到示例，或用 [Rust 基础笔记](../rust_basics/rust_notes.pdf) 复习泛型、trait、`Result` 和测试。
 
 贯穿 A 组和 Z 组的练习是 `x² = y`。先在 BLS12-381 的标量域 `Fr` 中用 `x = 3` 算出 `y = 9`，再把 `x` 作为私有见证、`y` 作为公开输入，分别用 R1CS 和 PLONK 的门来表达这个关系。
 
