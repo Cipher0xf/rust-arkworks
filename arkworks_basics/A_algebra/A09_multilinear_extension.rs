@@ -38,7 +38,8 @@ fn main() {
     let at_b0 = linear_interpolate(f00, f10, a);
     let at_b1 = linear_interpolate(f01, f11, a);
 
-    // fix_variables 从第一个变量开始固定。剩余求值表按 b = 0、b = 1 排列。
+    // 库对照。MultilinearExtension::fix_variables 按变量顺序固定前缀。
+    // 固定 a 后，to_evaluations 返回按 b = 0、b = 1 排列的两个值。
     let fixed = mle.fix_variables(&[a]);
     assert_eq!(fixed.to_evaluations(), vec![at_b0, at_b1]);
     println!("固定 a = {a} 后，b = 0 和 b = 1 的求值为 [{at_b0}, {at_b1}]");
@@ -46,6 +47,7 @@ fn main() {
     // 3. 用 f(2, 0) 和 f(2, 1) 沿 b 插值，算出 f(2, 3)。求值输入应为两个坐标 [a, b]。
     let manual = linear_interpolate(at_b0, at_b1, b);
     let result = mle.evaluate(&vec![a, b]);
+    assert_eq!(fixed.evaluate(&vec![b]), result);
     assert_eq!(result, manual);
     assert_eq!(result, Fr::from(26_u64));
     println!("f({a}, {b}) = {result}，手算值 = {manual}");
@@ -71,5 +73,9 @@ fn linear_interpolate(at_zero: Fr, at_one: Fr, t: Fr) -> Fr {
 // 1. 将非布尔点换成 (3, 2)，核对先固定 a 再沿 b 插值所得的结果。
 // 2. 把 f(1, 1) 从 6 改成 7，比较非布尔点 (2, 3) 处的新旧求值。
 // 3. 在手算表达式中给 f 加上 a(a − 1)，比较四个布尔点和 (2, 3) 处的求值，说明多线性条件对唯一性的作用。
+//
+// 接口练习
+// 用 fix_variables(&[a, b]) 一次固定两个变量。预测 to_evaluations 返回几个值，
+// 再用断言核对表中的值是否等于 evaluate(&vec![a, b])。
 //
 // 第 Z09 课会对这四个布尔点求和，并用随机挑战点上的求值核对声明。

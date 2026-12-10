@@ -20,12 +20,19 @@ fn main() {
     let affine: G1Affine = generator.into_affine();
     let (x, y) = affine.xy().expect("生成元有仿射坐标");
 
-    // 教学实现。直接代入 Fq 上的曲线方程，也可以用 `affine.is_on_curve()` 检查。
-    // 确认点在曲线上后，可用 `affine.is_in_correct_subgroup_assuming_on_curve()` 检查它是否属于 G1。
+    // 库对照。直接代入 Fq 上的曲线方程，再用 is_on_curve 核对。
+    // 确认点在曲线上后，再调用 is_in_correct_subgroup_assuming_on_curve 检查它是否属于 G1。
     let curve_constant = Fq::from(4_u64);
     let on_curve = y.square() == x.square() * x + curve_constant;
     assert!(on_curve);
+    assert_eq!(affine.is_on_curve(), on_curve);
+    assert!(affine.is_in_correct_subgroup_assuming_on_curve());
     println!("G1 生成元满足 y² = x³ + 4：{on_curve}");
+
+    // new_unchecked 直接保存已知坐标 (0, 2)，让我们单独观察曲线方程检查和子群检查。
+    let point_on_curve = G1Affine::new_unchecked(Fq::ZERO, Fq::from(2_u64));
+    assert!(point_on_curve.is_on_curve());
+    assert!(!point_on_curve.is_in_correct_subgroup_assuming_on_curve());
 
     let same_point = affine.into_group() == generator;
     assert!(same_point);
@@ -38,6 +45,7 @@ fn main() {
     let by_scalar = generator * two;
     let doubling_matches_scalar_mul = by_addition == by_scalar;
     assert!(doubling_matches_scalar_mul);
+    assert_eq!(generator.double(), by_addition);
     println!("G + G = [2]G：{doubling_matches_scalar_mul}");
 
     // 3. 无穷远点 O 是群加法的单位元。G1Affine 单独记录 O，此时 xy() 返回 None。
@@ -57,5 +65,9 @@ fn main() {
 // 1. 验证 G + G + G 与 [3]G 相等。
 // 2. 将 [0]G 转成仿射点，检查 xy() 的返回值，说明为什么无穷远点没有有限仿射坐标。
 // 3. 将 [2]G 转成仿射点，取出坐标并检查曲线方程。
+//
+// 接口练习
+// 用 G1Affine::new_unchecked 构造 (0, 0)，调用 is_on_curve 检查。
+// 再对 [3]G 的仿射点按顺序调用 is_on_curve 和 is_in_correct_subgroup_assuming_on_curve，比较结果。
 //
 // 第 A10b 课会给多个曲线点分别乘以对应标量，再把这些结果相加。

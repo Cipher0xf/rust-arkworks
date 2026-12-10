@@ -39,7 +39,8 @@ fn main() {
     println!("多项式求值码字 = {}", format_symbols(&codeword));
 
     // 2. Vandermonde 生成矩阵的第 i 行是 [1, points[i], points[i]²]。
-    // 这一行与消息系数的点积就是 f(points[i])。
+    // 库对照。用 Field::sum_of_products 计算这一行与消息系数的点积，
+    // 并用 Polynomial::evaluate 得到的 f(points[i]) 核对同一个码字符号。
     let generator = points.map(|point| [Fr::ONE, point, point.square()]);
     let matrix_codeword = generator.map(|row| Fr::sum_of_products(&row, &message));
     assert_eq!(matrix_codeword, codeword);
@@ -107,7 +108,8 @@ fn encode_rs(
 }
 
 // 教学实现。对互异求值点上的三个正确符号做拉格朗日插值，再取出系数。
-// 已有 ark-poly 求值域上的完整求值表时，可用 `ark_poly::Evaluations::interpolate`。
+// `ark_poly::Evaluations::interpolate` 接收按求值域顺序排列的完整求值表。
+// 这里直接对保留下来的三个点做插值。要使用该库接口，需先取得整张有序求值表。
 fn recover_from_erasures(
     points: &[Fr; CODEWORD_LENGTH],
     received: &[Option<Fr>; CODEWORD_LENGTH],
@@ -226,3 +228,7 @@ fn format_symbols(symbols: &[Fr]) -> String {
 // 4. 把单个错误移到其他下标，检查重新编码能否找出该位置。
 // 5. 令 g(t) = f(t) + (t − 2)(t − 3)，把下标 0 和 1 的接收值替换为 g 对应的求值。
 //    计算接收值与两条码字的差异，预测解码后的消息并核对。
+//
+// 接口练习
+// 用 DensePolynomial 构造 E(t) = t − points[2] 和 N(t) = f(t)·E(t)。
+// 调用 divide_with_q_and_r 核对商和余式，再将被除式改成 N(t) + 1，观察余式如何变化。

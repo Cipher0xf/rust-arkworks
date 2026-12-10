@@ -22,10 +22,13 @@ fn main() {
     ];
     let scalars = [2_u64, 3, 4].map(Fr::from);
 
-    // 2. G1 的 msm 接收仿射点，返回射影点。这里逐点转换，也可用 `G1Projective::normalize_batch` 批量转换。
+    // 2. G1 的 msm 接收仿射点，返回射影点。用 CurveGroup::normalize_batch 批量转成仿射点，
+    // 并和逐点调用 into_affine 的结果核对顺序。
     let affine_bases = projective_points.map(CurveGroup::into_affine);
-    let result = G1Projective::msm(&affine_bases, &scalars).expect("点与标量的数量相同");
-    // 逐项乘加展示 MSM 的定义，用来核对上面直接调用库接口的结果。
+    let batch_affine_bases = G1Projective::normalize_batch(&projective_points);
+    assert_eq!(batch_affine_bases.as_slice(), &affine_bases);
+    let result = G1Projective::msm(&batch_affine_bases, &scalars).expect("点与标量的数量相同");
+    // 库对照。用逐项乘加核对 msm 的结果。
     let separate_sum = projective_points[0] * scalars[0]
         + projective_points[1] * scalars[1]
         + projective_points[2] * scalars[2];
@@ -58,6 +61,10 @@ fn main() {
 // 练习（先手算，再修改断言，最后运行核对）
 // 1. 把第二个标量改成 0，预测原来对应 2G 的那一项会变成什么。
 // 2. 交换前两个标量，手算新的结果。再把前两个点也交换，检查结果是否恢复。
-// 3. 改用两个点和三个标量调用 msm，预测 Err 里是哪个值。
+//
+// 接口练习
+// 导入 ark_ff::AdditiveGroup，用 G1Projective::ZERO 替换第二个射影点。
+// 再调用 normalize_batch 和 msm，预测和会变成哪一个倍点。
+// 用两个仿射点和三个标量分别调用 msm 和 msm_unchecked，比较错误值与截短后得到的群元素。
 //
 // 第 A11 课会用 G1 和 G2 的点计算双线性配对。

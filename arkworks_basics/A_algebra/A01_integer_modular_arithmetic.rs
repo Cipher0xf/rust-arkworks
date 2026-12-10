@@ -17,37 +17,62 @@
 mod modular;
 
 use modular::modular_pow;
+use num_bigint::BigUint;
+use num_integer::Integer;
 
 fn main() {
     // 1. 辗转相除每步用较小数和余数替换原来的两个数，到余数为 0 时停止。
-    let divisor = gcd(48, 18);
-    let multiple = checked_lcm(48, 18).expect("144 可以用 u64 表示");
+    let (left, right) = (48_u64, 18_u64);
+    let divisor = gcd(left, right);
+    let multiple = checked_lcm(left, right).expect("144 可以用 u64 表示");
     assert_eq!((divisor, multiple), (6, 144));
     assert_eq!(gcd(0, 0), 0);
     assert_eq!(gcd(18, 0), 18);
-    println!("gcd(48, 18) = {divisor}，lcm(48, 18) = {multiple}");
+
+    // 库对照。导入 Integer 后，可以在整数上调用 gcd 和 lcm。
+    assert_eq!(left.gcd(&right), divisor);
+    assert_eq!(left.lcm(&right), multiple);
+    println!("gcd({left}, {right}) = {divisor}，lcm({left}, {right}) = {multiple}");
 
     let lcm_with_zero = checked_lcm(0, 18);
     let lcm_overflow = checked_lcm(u64::MAX, 2);
     assert_eq!(lcm_with_zero, Some(0));
     assert_eq!(lcm_overflow, None);
     assert_eq!(checked_lcm(u64::MAX, u64::MAX), Some(u64::MAX));
+    // u64 的 lcm 需要结果可表示。换成 BigUint 就能保留这个超出 u64 的结果。
+    let wide_multiple = BigUint::from(u64::MAX).lcm(&BigUint::from(2_u64));
+    assert_eq!(wide_multiple, BigUint::from(u128::from(u64::MAX) * 2));
+    assert!(u64::try_from(wide_multiple).is_err());
     println!("lcm(0, 18) = {lcm_with_zero:?}，lcm(u64::MAX, 2) = {lcm_overflow:?}");
 
     // 2. 扩展欧几里得算法还求出两个整数系数，使 a·x + b·y = gcd(a, b)。
-    let (divisor, x, y) = extended_gcd(240, 46);
-    assert_eq!(divisor, gcd(240, 46));
-    assert_eq!(240 * x + 46 * y, i128::from(divisor));
-    println!("240 × ({x}) + 46 × {y} = {divisor}");
+    let (left, right) = (240_u64, 46_u64);
+    let (divisor, x, y) = extended_gcd(left, right);
+    assert_eq!(divisor, gcd(left, right));
+    let (a, b) = (i128::from(left), i128::from(right));
+    assert_eq!(a * x + b * y, i128::from(divisor));
+
+    // 库对照。用有符号类型容纳负系数，再用 Bézout 等式核对库返回的系数。
+    let library_gcd = a.extended_gcd(&b);
+    assert_eq!(library_gcd.gcd, i128::from(divisor));
+    assert_eq!(a * library_gcd.x + b * library_gcd.y, library_gcd.gcd);
+    println!("{a} × ({x}) + {b} × {y} = {divisor}");
 
     // 3. 13 = 8 + 4 + 1。连续平方得到 3 的 1、2、4、8 次幂，再选取指数为 1、4、8 的三项相乘。
-    let power = modular_pow(3, 13, 17).expect("模数 17 有效");
-    assert_eq!(power, 3_u64.pow(13) % 17);
+    let (base, exponent, modulus) = (3_u64, 13_u64, 17_u64);
+    let power = modular_pow(base, exponent, modulus).expect("模数 17 有效");
     assert_eq!(power, 12);
     assert_eq!(modular_pow(u64::MAX - 1, 2, u64::MAX), Some(1));
     assert_eq!(modular_pow(3, 0, 1), Some(0));
     assert_eq!(modular_pow(3, 13, 0), None);
-    println!("3^13 mod 17 = {power}");
+
+    // 库对照。BigUint::modpow 的指数和模数都是 BigUint 引用，模数为 0 时会 panic。
+    let [big_base, big_exponent, big_modulus] = [base, exponent, modulus].map(BigUint::from);
+    assert_eq!(
+        big_base.modpow(&big_exponent, &big_modulus),
+        BigUint::from(power)
+    );
+    println!("{base}^{exponent} mod {modulus} = {power}");
 
     // 4. gcd(a, m) = 1 时，Bézout 等式对 m 取模后得到 a·x ≡ 1 (mod m)。
     // 模 12 时，5 与 12 互素，6 与 12 的最大公约数是 6。6·2 ≡ 0 说明 6 是零因子。
@@ -56,6 +81,17 @@ fn main() {
     assert_eq!(inverse_five, Some(5));
     assert_eq!(inverse_five.map(|value| 5 * value % 12), Some(1));
     assert_eq!(inverse_six, None);
+
+    // 库对照。模数须为正。modinv 用 Option 表示给定元素是否有逆元。
+    let modulus = BigUint::from(12_u64);
+    assert_eq!(
+        BigUint::from(5_u64).modinv(&modulus),
+        inverse_five.map(BigUint::from)
+    );
+    assert_eq!(
+        BigUint::from(6_u64).modinv(&modulus),
+        inverse_six.map(BigUint::from)
+    );
     println!("模 12 的逆元，5 → {inverse_five:?}，6 → {inverse_six:?}");
 
     // 5. 当两个余数对模数的最大公约数同余时，两个同余式相容，解在模最小公倍数下唯一。
@@ -159,3 +195,8 @@ fn merge_congruences((a, m): (u64, u64), (b, n): (u64, u64)) -> Option<(u64, u64
 // 1. 求 gcd(84, 30) 与对应的 Bézout 系数，代回等式核对。
 // 2. 求 12 在模 35 下的逆元，验证两数相乘后模 35 余 1。
 // 3. 合并 x ≡ 2 (mod 4) 与 x ≡ 6 (mod 8)，检查所得模数和代表元。
+//
+// 接口练习
+// 1. 在 i128 上调用 extended_gcd 求 99 和 78 的最大公约数，取出 gcd、x 和 y 核对 Bézout 等式。
+// 2. 用 BigUint::modinv 分别求 7 和 14 在模 20 下的逆元，用 match 处理两种返回值。
+// 3. 用 BigUint::modpow 求 2^100 mod 17，同 modular_pow 的结果对照。加上检查使模数为 0 时跳过库调用。

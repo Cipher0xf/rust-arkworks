@@ -27,9 +27,11 @@ fn main() {
     println!("Fr 模加法：(r − 1) + 1 等于 0：{sum_is_zero}");
 
     // 2. 从小整数构造域元素。3² 小于 r，所得域元素的标准代表元是 9。
+    // 库对照。Field::square() 用于平方，Field::pow 可以计算一般幂。
     let x = Fr::from(3_u64);
     let square = x.square();
     assert_eq!(square, x * x);
+    assert_eq!(square, x.pow([2_u64]));
     assert_eq!(square, Fr::from(9_u64));
     println!("Fr 平方：3² = {square}");
 
@@ -58,5 +60,9 @@ fn main() {
 // 1. 将 minus_one 与 Fr::from(2_u64) 相加，预测结果并补一条断言。
 // 2. 在 Fr 上求解 2x = 3，再用乘法把解代回等式核对。
 // 3. 将逆元练习的输入改为变量，用 match 分别处理 Some(逆元) 与 None。
+//
+// 接口练习
+// 用 Field::pow 计算 3⁵，并与 square.square() * x 核对。
+// 再尝试指数 0 和 1，分别断言得到乘法单位元和原来的域元素。
 //
 // 第 A04 课会用域元素组成矩阵，并在高斯–约当消元中对主元求逆。

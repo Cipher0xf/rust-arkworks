@@ -1,6 +1,6 @@
 # Rust 与密码学库学习
 
-`rust_basics/` 提供十个只用标准库的 Rust 基础示例，语法和概念见 [Rust 基础手册](rust_basics/rust_basics_notes.md)。`arkworks_basics/A_algebra/` 有 16 个可运行的基础与代数示例，从整数数论、有限域和多项式讲到椭圆曲线、配对和序列化。A、C、Z 三个板块各自从 A00、C01、Z01 起编，课程顺序与前置知识见 [arkworks 教学提纲](arkworks_basics/artworks_basics_notes.md)。
+`rust_basics/` 提供十个只用标准库的 Rust 基础示例，语法和概念见 [Rust 基础手册](rust_basics/rust_notes.pdf)。`arkworks_basics/A_algebra/` 有 16 个可运行的基础与代数示例，从整数数论、有限域和多项式讲到椭圆曲线、配对和序列化。库接口的导入、调用与适用条件见 [A 组 API 速查](arkworks_basics/algebra_api_notes.pdf)。A、C、Z 三个板块各自从 A00、C01、Z01 起编，课程顺序与前置知识见 [arkworks 教学提纲](arkworks_basics/artworks_basics_notes.md)。
 
 ## 快速开始
 
@@ -55,7 +55,6 @@ cargo run --quiet --example A00_arkworks_setup
 cargo fmt --all -- --check
 cargo check --all-targets --offline --locked
 cargo test --example 10_modules_and_tests --offline --locked
-rustdoc --test --edition=2024 rust_basics/rust_basics_notes.md
 ```
 
-这些命令分别检查格式、编译全部目标、运行 Rust 基础第 10 课的单元测试、验证手册中的 Rust 代码块。第 10 课也参与默认的 `cargo test`。要自动调整格式，可以运行 `cargo fmt --all`。首次运行或检查 arkworks 示例时，Cargo 需要取得锁文件中的依赖。可联网执行 `cargo fetch --locked`，缓存齐全后再使用 `--offline`。
+这些命令分别检查格式、编译全部目标、运行 Rust 基础第 10 课的单元测试。第 10 课也参与默认的 `cargo test`。要自动调整格式，可以运行 `cargo fmt --all`。首次运行或检查 arkworks 示例时，Cargo 需要取得锁文件中的依赖。可联网执行 `cargo fetch --locked`，缓存齐全后再使用 `--offline`。

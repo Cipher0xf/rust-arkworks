@@ -12,7 +12,7 @@
 // BLS12-381 Fq2 乘积 = −5 + 10u
 
 use ark_bls12_381::{Fq, Fq2, Fr};
-use ark_ff::{AdditiveGroup, Field, Fp64, MontBackend, MontConfig, Zero};
+use ark_ff::{AdditiveGroup, Field, Fp2, Fp2Config, Fp64, MontBackend, MontConfig, MontFp, Zero};
 use ark_poly::{
     DenseUVPolynomial, Polynomial,
     univariate::{DenseOrSparsePolynomial, DensePolynomial},
@@ -24,6 +24,15 @@ use ark_poly::{
 #[generator = "3"]
 struct F7Config;
 type F7 = Fp64<MontBackend<F7Config, 1>>;
+
+// Fp2Config 以 NONRESIDUE 指定 u²。因为 u² = −1，所以 u^7 = (u²)^3·u = −u。
+struct F49Config;
+impl Fp2Config for F49Config {
+    type Fp = F7;
+    const NONRESIDUE: F7 = MontFp!("-1");
+    const FROBENIUS_COEFF_FP2_C1: &'static [F7] = &[F7::ONE, Self::NONRESIDUE];
+}
+type F49 = Fp2<F49Config>;
 
 fn main() {
     // 1. 在 Fr[t] 中构造 2(t + 1)(t + 2) 与 (t + 1)(t + 3)。
@@ -50,19 +59,24 @@ fn main() {
 
     // 2. 二次式 u² + 1 若可约，必有一次因子，因而在 F7 中有根。枚举得不到根，说明它不可约。
     // 扩域 F7[u]/(u² + 1) 有 7² 个元素。每个元素唯一表示为 a + bu，乘法时按 u² = −1 化简。
-    // 这里枚举 F7 并统计根数。只判断 u² + 1 是否有根时，可用 (-F7::ONE).sqrt().is_some()。
+    // 库对照。枚举可以数出所有根。Field::sqrt() 返回一个平方根或 None，足以判断 u² + 1 是否有根。
     let modulus = DensePolynomial::from_coefficients_slice(&[F7::ONE, F7::ZERO, F7::ONE]);
     let root_count = (0_u64..7)
         .map(F7::from)
         .filter(|element| modulus.evaluate(element).is_zero())
         .count();
     assert_eq!(root_count, 0);
+    assert_eq!((-F7::ONE).sqrt().is_some(), root_count != 0);
     println!("u² + 1 在 F7 中的根数 = {root_count}");
 
     let toy_left = [1_u64, 2].map(F7::from);
     let toy_right = [3_u64, 4].map(F7::from);
     let [constant, linear] = multiply_mod_u_squared_plus_one(toy_left, toy_right);
     assert_eq!([constant, linear], [2_u64, 3].map(F7::from));
+    // 库对照。Fp2::new 接收 a、b 两个基域元素，用同一组系数核对乘积。
+    let library_left = F49::new(toy_left[0], toy_left[1]);
+    let library_right = F49::new(toy_right[0], toy_right[1]);
+    assert_eq!(library_left * library_right, F49::new(constant, linear));
     println!("F7 扩域乘积 = {constant} + {linear}u");
 
     // 3. 1 + 2u 的代表多项式与模多项式互素，因此可逆。这里用共轭直接求逆。
@@ -76,6 +90,10 @@ fn main() {
     assert_eq!(
         multiply_mod_u_squared_plus_one(toy_left, inverse),
         [F7::ONE, F7::ZERO]
+    );
+    assert_eq!(
+        library_left.inverse(),
+        Some(F49::new(inverse[0], inverse[1]))
     );
     println!("F7 扩域中 1 + 2u 的逆元 = {} + {}u", inverse[0], inverse[1]);
 
@@ -120,8 +138,7 @@ fn monic_gcd<F: Field>(
 
 fn multiply_mod_u_squared_plus_one<F: Field>([a, b]: [F; 2], [c, d]: [F; 2]) -> [F; 2] {
     // 展开两个一次式，把 bd·u² 替换为 −bd，再按常数项和一次项整理。
-    // 若要用库表示 F7 扩域，可实现 ark_ff::Fp2Config，将基域设为 F7，
-    // 配置二次非剩余 −1 和 Frobenius 系数，再用 Fp2::<Config>::new(a, b)、* 和 inverse()。
+    // 上面的 F49 用 ark_ff::Fp2 处理相同的 u² = −1 规则。
     [a * c - b * d, a * d + b * c]
 }
 
@@ -129,3 +146,7 @@ fn multiply_mod_u_squared_plus_one<F: Field>([a, b]: [F; 2], [c, d]: [F; 2]) -> 
 // 1. 用 t + 2 和 t + 3 做 GCD，预测首一结果，再改用非零常数乘其中一项重试。
 // 2. 把模多项式换成 u² − 1，找出它在 F7 中的根，并验证 u − 1 和 u + 1 是商环中的非零零因子。
 // 3. 计算 F7 二次扩域中 2 + u 的逆元，用乘积等于 1 核对。
+//
+// 接口练习
+// 用 F7::ONE.sqrt() 为 u² − 1 取一个根，并用平方核对。再用 F49::new 构造
+// 2 + u 和 0，调用 inverse()，用 match 分别处理可逆和不可逆的结果。

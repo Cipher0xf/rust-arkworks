@@ -26,7 +26,7 @@ fn main() {
         f.degree()
     );
 
-    // 2. f(t) = 1 + 2t + t²。evaluate 接收求值点的引用，返回 f 在该点的值。
+    // 2. 库对照。f(t) = 1 + 2t + t²。Polynomial::evaluate 接收求值点的引用，返回 f 在该点的值。
     let point = Fr::from(3_u64);
     let value = f.evaluate(&point);
     // 展开的算式只用于手算核对。多项式的一般单点求值直接调用 Polynomial::evaluate。
@@ -61,5 +61,9 @@ fn main() {
 // 1. 把 g 的系数从 [3, 1] 改成 [1, 3]，预测在 t = 3 时两种写法各得到多少。
 // 2. 用 [1, 0, 3] 构造 1 + 3t²，说明中间的 0 对应哪一项。
 // 3. 计算 f(t) + (-t²)，验证最高次项抵消后，degree() 返回 1。
+//
+// 接口练习
+// 用 from_coefficients_slice 分别传入 [1, 0, 3] 和 [1, 0, 3, 0]，
+// 比较 coeffs()、degree() 以及 evaluate(&Fr::from(2_u64)) 的结果。
 //
 // 第 A05b 课会用插值在指定的次数上界下从求值表恢复系数。

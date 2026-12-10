@@ -47,6 +47,10 @@ fn main() {
         scaled_g1 == target_power
     );
 
+    // 库对照。multi_pairing 接收两个等长序列，配对下标相同的点，再返回各配对值在 GT 中的乘积。
+    let combined = Bls12_381::multi_pairing([p * a, p], [q, q * a]);
+    assert_eq!(combined, scaled_g1 + scaled_g2);
+
     // 4. 把 G1 的单位元作为第一个输入，配对值是 GT 的单位元。
     let zero_pairing = Bls12_381::pairing(G1Projective::ZERO, q);
     assert_eq!(zero_pairing, target_identity);
@@ -72,3 +76,7 @@ fn main() {
 // 1. 同时缩放两个输入，例如用 a = 3、b = 5 验证 e(aP, bQ) = e(P, Q)^(ab)。
 // 2. 把第二个输入改成 G2Projective::ZERO，验证 e(P, 0) 等于 GT 的单位元。
 // 3. 用 base_pairing + base_pairing 核对 e(2P, Q)，说明 Rust 的加号在 GT 中表示的运算。
+//
+// 接口练习
+// 把 [P, −P] 和 [Q, Q] 传给 multi_pairing。先预测是否得到 GT 的单位元，
+// 再调用两次 pairing 并用 + 合并结果，核对两种写法是否一致。

@@ -12,7 +12,7 @@
 use ark_bls12_381::Fr;
 use ark_ff::{AdditiveGroup, Field, Zero};
 use ark_poly::{
-    DenseUVPolynomial, Polynomial,
+    DenseUVPolynomial, EvaluationDomain, Evaluations, Polynomial, Radix2EvaluationDomain,
     univariate::{DenseOrSparsePolynomial, DensePolynomial},
 };
 
@@ -34,10 +34,7 @@ fn main() {
     // 2. 取样点集合 H = {0, 1, 2} 的消失多项式 Z_H(t) = ∏_{x∈H} (t − x)。
     // 对任意互异的取样点都可逐项相乘。若 H 由库的 EvaluationDomain 表示，
     // 可直接用 domain.vanishing_polynomial() 得到稀疏形式的消失多项式。
-    let mut vanishing = DensePolynomial::from_coefficients_slice(&[Fr::ONE]);
-    for (point, _) in samples {
-        vanishing = vanishing.naive_mul(&linear_factor(point));
-    }
+    let vanishing = vanishing_from_points(samples.map(|(point, _)| point));
     assert_eq!(vanishing.degree(), samples.len());
     for (point, _) in samples {
         assert!(vanishing.evaluate(&point).is_zero());
@@ -80,11 +77,39 @@ fn main() {
     let [at_zero, at_one, at_two] = samples.map(|(point, _)| remainder.evaluate(&point));
     assert_eq!([at_zero, at_one, at_two], [Fr::ONE, Fr::ZERO, Fr::ZERO]);
     println!("修改后余式在 H 上的值 [{at_zero}, {at_one}, {at_two}]");
+
+    // 5. 库对照。将 R 改在基 2 求值域上取样。三个系数需要容量至少为 3，实际域大小为 4。
+    let domain = Radix2EvaluationDomain::<Fr>::new(coefficients.len()).expect("Fr 支持四点域");
+    let domain_samples: Vec<_> = domain
+        .elements()
+        .map(|point| (point, interpolation.evaluate(&point)))
+        .collect();
+
+    // 求值表按 domain.elements() 的顺序排列。这里先从任意点的求值恢复 R，再在新域上重新取样。
+    let domain_values = domain_samples.iter().map(|&(_, value)| value).collect();
+    let library_interpolation =
+        Evaluations::from_vec_and_domain(domain_values, domain).interpolate();
+    let manual_interpolation = lagrange_interpolate(&domain_samples).expect("域内各点互异");
+    assert_eq!(library_interpolation, manual_interpolation);
+    assert_eq!(library_interpolation, interpolation);
+
+    // domain.vanishing_polynomial() 返回稀疏形式。转成稠密形式后，再逐项对照系数。
+    let library_vanishing = DensePolynomial::from(domain.vanishing_polynomial());
+    assert_eq!(library_vanishing, vanishing_from_points(domain.elements()));
 }
 
 fn linear_factor(root: Fr) -> DensePolynomial<Fr> {
     // 沿用第 A05a 课的顺序，先写常数项，再写一次项。
     DensePolynomial::from_coefficients_slice(&[-root, Fr::ONE])
+}
+
+// 直接将取样点对应的一次因子连乘。调用方保证各点互异。
+fn vanishing_from_points(points: impl IntoIterator<Item = Fr>) -> DensePolynomial<Fr> {
+    let mut product = DensePolynomial::from_coefficients_slice(&[Fr::ONE]);
+    for point in points {
+        product = product.naive_mul(&linear_factor(point));
+    }
+    product
 }
 
 fn lagrange_interpolate(samples: &[(Fr, Fr)]) -> Option<DensePolynomial<Fr>> {
@@ -118,6 +143,10 @@ fn lagrange_interpolate(samples: &[(Fr, Fr)]) -> Option<DensePolynomial<Fr>> {
 // 1. 把取样对的顺序倒过来，检查插值系数和消失多项式是否改变。
 // 2. 将 W − R 中的因子 3 + t 改成常数 5，预测整除检查和商的求值。
 // 3. 改动 t = 1 处的声明，预测余式在 H 上哪一个位置将变成非零。
+//
+// 接口练习
+// 用 domain.elements() 重建求值表，交换其中两个不同的值后再调用 interpolate()。
+// 用 evaluate() 核对哪两个点的值变了，再检查还原顺序后能否恢复 R。
 //
 // 第 A06 课用带余除法求多项式 GCD，再用不可约多项式构造扩域。
 // 第 A07 课在由单位根生成的求值域上用 NTT 批量求值，再用 INTT 恢复系数。

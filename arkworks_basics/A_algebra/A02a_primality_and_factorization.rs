@@ -13,8 +13,11 @@ mod factorization;
 // 从模块名跳转到 `modular.rs`，可查看用平方–乘法求模幂的实现。
 mod modular;
 
+use std::collections::BTreeMap;
+
 use factorization::{is_prime_by_trial_division, prime_factorization};
 use modular::modular_pow;
+use num_prime::nt_funcs::{factorize64, is_prime64};
 
 fn main() {
     // 1. 用试除分解较小的整数，再根据分解结果判定素性。
@@ -24,6 +27,13 @@ fn main() {
     assert!(is_prime_by_trial_division(17));
     assert!(!is_prime_by_trial_division(candidate));
     assert!(!is_prime_by_trial_division(1));
+
+    // 库对照。factorize64 返回 BTreeMap<u64, usize>，将试除结果转换成同一类型再比较。
+    let trial_factor_map: BTreeMap<_, _> = factors
+        .iter()
+        .map(|&(prime, exponent)| (prime, exponent as usize))
+        .collect();
+    assert_eq!(factorize64(candidate), trial_factor_map);
     println!("{candidate} 的素因子及指数 {factors:?}");
 
     // 2. 由费马小定理，若 p 是素数且 1 ≤ a < p，则 a^(p−1) ≡ 1 (mod p)。
@@ -39,6 +49,11 @@ fn main() {
     assert!(passes_miller_rabin_round(17, 2));
     assert!(passes_miller_rabin_round(2047, 2));
     assert!(!is_prime_by_trial_division(2047));
+
+    // 库对照。is_prime64 给出 u64 的确定性素性判定，包括通过底数 2 的合数 2047。
+    for value in [1, 17, candidate, 2047] {
+        assert_eq!(is_prime64(value), is_prime_by_trial_division(value));
+    }
     println!("2047 通过底数 2 的 Miller–Rabin 检查，试除判定它是合数");
 }
 
@@ -80,5 +95,9 @@ fn passes_miller_rabin_round(candidate: u64, base: u64) -> bool {
 // 练习（先手算，再修改断言，最后运行核对）
 // 1. 试除分解 36，核对 2 和 3 各出现几次。再分解 1，理解为什么结果为空。
 // 2. 把 2047 的 Miller–Rabin 底数换成 3，观察换底后能否找到合数证据。
+//
+// 接口练习
+// 1. 用 factorize64 分解 625，从映射中读取素因子 5 的指数，再用幂还原 625。
+// 2. 用 is_prime64 检查 5 与 625，将两个返回值和分解结果核对。
 //
 // 第 A02b 课会用素因子分解计算欧拉函数，并用 p − 1 的因子检验元素的阶。

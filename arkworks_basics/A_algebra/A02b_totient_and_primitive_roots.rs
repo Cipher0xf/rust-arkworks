@@ -13,8 +13,17 @@ mod factorization;
 // 从模块名跳转到 `modular.rs`，可查看用平方–乘法求模幂的实现。
 mod modular;
 
+use ark_ff::{FftField, Fp64, MontBackend, MontConfig};
 use factorization::{is_prime_by_trial_division, prime_factorization};
 use modular::modular_pow;
+use num_prime::nt_funcs::factorize64;
+
+// 用与整数算例相同的模数和原根配置 ark-ff 的小素域。
+#[derive(MontConfig)]
+#[modulus = "17"]
+#[generator = "3"]
+struct F17Config;
+type F17 = Fp64<MontBackend<F17Config, 1>>;
 
 fn main() {
     // 1. φ(n) 统计 1 到 n 中与 n 互素的整数个数。沿用 A02a 的 561 = 3 × 11 × 17。
@@ -24,6 +33,12 @@ fn main() {
     assert_eq!(phi, 320);
     assert_eq!(euler_totient(1), 1);
     assert_eq!(modular_pow(2, phi, modulus), Some(1));
+
+    // 库对照。素因数分解交给 factorize64。欧拉函数的乘积公式只用到映射的键。
+    let phi_from_library_factors = factorize64(modulus)
+        .into_keys()
+        .fold(modulus, |count, prime| count - count / prime);
+    assert_eq!(phi_from_library_factors, phi);
     println!("φ({modulus}) = {phi}");
 
     // 2. 对素数 p，φ(p) = p − 1，非零剩余类构成乘法群。
@@ -36,8 +51,7 @@ fn main() {
     println!("模 7：2 的阶为 3，3 的阶为 6，因此 3 是原根");
 
     // 3. 若 g 的阶为 p − 1，且正整数 n 整除 p − 1，则 ω = g^((p − 1) / n) 的阶恰为 n。
-    // 这样的 ω 称为本原 n 次单位根。这里演示构造步骤，实际可用
-    // `ark_ff::FftField::get_root_of_unity(n)` 取得具体有限域支持的本原 n 次单位根。
+    // 这样的 ω 称为本原 n 次单位根。
     let prime = 17;
     let generator = 3;
     let target_order = 4;
@@ -47,6 +61,12 @@ fn main() {
     assert_eq!(omega, 13);
     assert_eq!(multiplicative_order(omega, prime), Some(target_order));
     assert_eq!(modular_pow(omega, 2, prime), Some(prime - 1));
+
+    // 库对照。FftField 提供已配置的生成元，以及指定阶的本原单位根。
+    // F17 的非零元素群有 16 个元素，库无法从中取得阶为 3 的元素。
+    assert_eq!(F17::GENERATOR, F17::from(generator));
+    assert_eq!(F17::get_root_of_unity(target_order), Some(F17::from(omega)));
+    assert_eq!(F17::get_root_of_unity(3), None);
     println!("模 {prime}：由原根 {generator} 得到四阶单位根 {omega}");
 }
 
@@ -82,5 +102,10 @@ fn multiplicative_order(element: u64, prime: u64) -> Option<u64> {
 // 1. 分解 36，手算 φ(36)，检查重复出现的素因子各参与几次计算。
 // 2. 手算 2 和 3 在模 11 下的乘法阶，判断哪些元素是原根。
 // 3. 用模 17 的原根 3 构造八阶单位根，核对它的第 4 次幂和第 8 次幂。
+//
+// 接口练习
+// 1. 用 factorize64 的映射计算 φ(36)，再用 euler_totient 核对。
+// 2. 用 F17::get_root_of_unity 请求 8 阶和 32 阶的本原单位根，分别处理 Some 与 None。
+//    对成功取出的单位根，用 Field::pow 核对它的第 4 次幂与第 8 次幂。
 //
 // 第 A07 课沿用模 17 的本原四次单位根 13，以它的各次幂作为 NTT 的求值点。

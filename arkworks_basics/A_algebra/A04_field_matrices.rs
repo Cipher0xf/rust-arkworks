@@ -24,6 +24,11 @@ fn main() {
     let expected_solution = [4, 5].map(Fr::from);
     let rhs = [5, 23].map(Fr::from);
     let first_component = dot_product(&matrix[0], &expected_solution);
+    // 库对照。Field::sum_of_products 对同长度的两个数组逐项相乘并求和。
+    assert_eq!(
+        Fr::sum_of_products(&matrix[0], &expected_solution),
+        first_component
+    );
     assert_eq!(first_component, rhs[0]);
     println!("第一行与 x 的点积 = {first_component}");
 
@@ -134,3 +139,7 @@ fn matrix_vector_product<F: Field, const ROWS: usize, const COLS: usize>(
 // 1. 在唯一解的矩阵中交换两行及右端值，确认行的顺序不会改变解。
 // 2. 为两个自由变量各选一个系数，把两个基向量的线性组合加到特解上，验证仍满足 Ax = b。
 // 3. 给唯一解的方程组增加一行 [2, 4]。先令对应的右端值为 28，再改为 29，检查解的类型。
+//
+// 接口练习
+// 用 map 和 Fr::sum_of_products 计算 rectangular 与 [1, 1, 1] 的乘积，
+// 再用 matrix_vector_product 核对。将库调用的第二个数组改成两个元素，观察编译器如何报出长度差异。

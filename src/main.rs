@@ -13,7 +13,7 @@ fn main() {
     println!("8. 泛型与 trait：cargo run --example 08_generics_and_traits");
     println!("9. 闭包与迭代器：cargo run --example 09_closures_and_iterators");
     println!("10. 模块与测试：cargo run --example 10_modules_and_tests");
-    println!("课程路线见 README.md，速查手册见 rust_basics/rust_basics_notes.md。");
+    println!("课程路线见 README.md，速查手册见 rust_basics/rust_notes.pdf。");
     println!();
     println!("arkworks 基础与代数工具（arkworks_basics/A_algebra/）");
     println!("A00. 项目入门：cargo run --example A00_arkworks_setup");
@@ -32,5 +32,6 @@ fn main() {
     println!("A10b. 多标量乘法（MSM）：cargo run --example A10b_msm");
     println!("A11. 双线性配对：cargo run --example A11_pairing");
     println!("A12. 规范序列化：cargo run --example A12_canonical_serialization");
+    println!("A 组 API 速查见 arkworks_basics/algebra_api_notes.pdf。");
     println!("课程提纲见 arkworks_basics/artworks_basics_notes.md。");
 }

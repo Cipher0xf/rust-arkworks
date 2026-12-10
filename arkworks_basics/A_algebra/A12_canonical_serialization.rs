@@ -29,7 +29,9 @@ fn main() -> Result<(), SerializationError> {
     // 2. G1 生成元的压缩格式保存 x 坐标，并用标志位指明 y 与 −y 中应取哪一个。
     // `G1Affine::deserialize_compressed` 根据曲线方程恢复 y，然后检查点是否属于 G1 子群。
     let point = G1Affine::generator();
-    let mut compressed = Vec::new();
+    // CanonicalSerialize 的大小接口给出编码所需的字节数，可以据此预先分配缓冲区。
+    let compressed_size = point.compressed_size();
+    let mut compressed = Vec::with_capacity(compressed_size);
     point.serialize_compressed(&mut compressed)?;
 
     let mut remaining_input = compressed.as_slice();
@@ -37,15 +39,18 @@ fn main() -> Result<(), SerializationError> {
     assert_eq!(restored_from_compressed, point);
     // 解码一次只读取一个对象。可变切片引用让切片指向尚未读取的部分，检查它是否为空即可确认输入恰好用完。
     assert!(remaining_input.is_empty());
-    assert_eq!(compressed.len(), 48);
+    assert_eq!(compressed.len(), compressed_size);
+    assert_eq!(compressed_size, 48);
     println!("G1 压缩编码 {} 字节，解码后恢复同一个点", compressed.len());
 
     // 3. 未压缩格式保存 x、y 两个坐标及标志位，使用对应的解码函数。
-    let mut uncompressed = Vec::new();
+    let uncompressed_size = point.uncompressed_size();
+    let mut uncompressed = Vec::with_capacity(uncompressed_size);
     point.serialize_uncompressed(&mut uncompressed)?;
     let restored_from_uncompressed = G1Affine::deserialize_uncompressed(uncompressed.as_slice())?;
     assert_eq!(restored_from_uncompressed, point);
-    assert_eq!(uncompressed.len(), 96);
+    assert_eq!(uncompressed.len(), uncompressed_size);
+    assert_eq!(uncompressed_size, 96);
     println!(
         "G1 未压缩编码 {} 字节，解码后恢复同一个点",
         uncompressed.len()
@@ -63,4 +68,7 @@ fn main() -> Result<(), SerializationError> {
 // 练习（先预测，再运行核对）
 // 1. 将域元素改为 Fr::from(0_u64)，观察编码的字节数是否改变。
 // 2. 用 deserialize_uncompressed 读取 compressed，检查返回的 Result。
-// 3. 在 compressed 的末尾追加一个字节。用可变切片解码，观察还剩下多少字节。
+//
+// 接口练习
+// 把 point 与 −point 依次 serialize_compressed 到同一个 Vec。再用同一个可变切片引用解码两次，
+// 借助 compressed_size 核对第一次解码后还剩多少字节，并确认第二次解码后切片为空。
