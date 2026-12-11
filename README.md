@@ -2,7 +2,7 @@
 
 `rust_basics/` 提供十个只用标准库的 Rust 基础示例。示例入口和学习顺序见 [Rust 基础课程导览](rust_basics/rust_course_guide.md)，复习语法和概念可查阅 [Rust 基础笔记](rust_basics/rust_notes.pdf)。
 
-`arkworks_basics/A_algebra/` 有 16 个可运行的基础与代数示例，从整数数论、有限域和多项式讲到椭圆曲线、配对和序列化。库接口的导入、调用与适用条件见 [A 组 API 速查](arkworks_basics/algebra_api_notes.pdf)。A、C、Z 三个板块各自从 A00、C01、Z01 起编，课程顺序与前置知识见 [arkworks 课程导览](arkworks_basics/arkworks_course_guide.md)。
+`arkworks_basics/A_algebra/` 有 16 个可运行的基础与代数示例，从整数数论、有限域和多项式讲到椭圆曲线、配对和序列化。库接口的导入、调用与适用条件见 [A 组 API 速查](arkworks_basics/algebra_api_notes.pdf)。A、C、Z 三组的学习顺序与前置知识见 [arkworks 课程导览](arkworks_basics/arkworks_course_guide.md)。C 组有 15 个可运行示例，涵盖哈希、消息认证、密钥派生、加密、密钥协商和数字签名。[C 组密码学课程](arkworks_basics/arkworks_course_guide.md#c-常用密码学算法) · [C 组 API 速查](arkworks_basics/cryptography_api_notes.pdf)
 
 ## 快速开始
 

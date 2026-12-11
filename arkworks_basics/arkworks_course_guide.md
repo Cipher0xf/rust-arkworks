@@ -49,16 +49,61 @@
 
 ### C 常用密码学算法
 
-先用哈希、MAC 和 KDF 认识摘要、认证和派生密钥的用途，再学习对称加密和公钥加密。HPKE 把密钥封装、派生与认证加密组合起来，最后用数字签名练习公钥验签。
+按任务查阅库接口的导入、最小调用、输入条件和对应练习。[C 组 API 速查](cryptography_api_notes.pdf)
 
-| 课程 | 计划文件 | 前置课 | 学习重点与随堂验证 |
+先用哈希计算摘要和验证默克尔树路径，再用 HMAC 和 HKDF 学习消息认证与密钥派生。对称加密从分组密码和流密码讲到 AEAD，随后用 X25519、HKDF 和 AEAD 理解 HPKE 的组成，最后练习数字签名和公钥验签。
+
+手写练习集中在能直接看出算法为何成立的步骤，例如默克尔树如何重算根、公钥算法如何复用 A 组的模幂和曲线运算。哈希与对称密码的底层运算，以及标准加密和签名方案，使用库接口配合测试向量或失败用例学习。
+
+#### 哈希函数与默克尔树
+
+从 SHA-256 的字节摘要出发，用叶子和内部节点的不同前缀构造默克尔树。验证包含证明时，从叶子出发按左右顺序逐层重算，并与事先取得的可信根比较。再用 Poseidon 认识适合在有限域电路中计算的哈希。
+
+| 课程 | 示例文件 | 前置课 | 学习重点与随堂验证 |
 | --- | --- | --- | --- |
-| C01 哈希、消息认证与密钥派生 | `C_cryptography/C01_hash_mac_and_kdf.rs` | A00 | 用测试向量核对 SHA-256 摘要，用 HMAC-SHA-256 认证消息并检查消息修改后认证失败。用 HKDF 为两个用途派生密钥，观察上下文标签对结果的影响。 |
-| C02 对称认证加密（AEAD） | `C_cryptography/C02_aead.rs` | C01 | 用 AES-GCM 和 ChaCha20-Poly1305 做加解密往返。区分密钥、nonce、关联数据（AAD）和认证标签。同一密钥的每次加密使用不同的 nonce，再验证篡改密文或 AAD 会导致解密失败。 |
-| C03 RSA 加解密 | `C_cryptography/C03_rsa_oaep.rs` | A01、A02a、A02b、C01 | 认识模数 `n = pq`、公私钥指数和模幂。用库的 RSA-OAEP 接口加密短消息，验证正确密钥能解密，换用另一把私钥时失败。 |
-| C04 ElGamal 加解密 | `C_cryptography/C04_elgamal.rs` | A10a | 用 `ark-crypto-primitives` 对曲线点加密，观察临时标量如何参与计算。用不同临时标量加密同一个点，检查密文不同、解密恢复的点相同。 |
-| C05 公钥混合加密（HPKE） | `C_cryptography/C05_hpke.rs` | A10a、C01、C02 | 用基于 X25519 的 HPKE 套件认识密钥封装（KEM）、密钥派生（KDF）和 AEAD 如何协作。用接收方公钥加密，检查正确的私钥能解密，换成另一把私钥时失败。 |
-| C06 数字签名 | `C_cryptography/C06_digital_signatures.rs` | A10a、C01、C03 | 分别用 Ed25519、ECDSA（P-256）和 RSA-PSS 对消息签名，用各自的公钥验签。改动消息或换用同算法的另一把公钥，检查验签结果。 |
+| C01a 密码学哈希（SHA-256） | [C01a_sha256.rs](C_cryptography/C01a_sha256.rs) | A00 | 区分原像、第二原像和碰撞。调用 SHA-256 库接口，用 `abc` 的标准向量核对摘要，再比较一次性输入与分段输入同一串字节的结果。 |
+| C01b 默克尔树哈希与包含证明 | [C01b_merkle_tree.rs](C_cryptography/C01b_merkle_tree.rs) | C01a | 复用 SHA-256 库接口，按 RFC 9162 手写树根计算、证明生成和验证。用 `0x00` 标记叶子、`0x01` 标记内部节点，以四个互异叶子手推证明，再用三个叶子核对非满树的分支规则。验证时根据树大小检查索引范围，并用改动叶子、索引或兄弟节点摘要的用例检查拒绝结果。 |
+| C01c 有限域哈希（Poseidon） | [C01c_poseidon.rs](C_cryptography/C01c_poseidon.rs) | A03、C01a、C01b | 用 `ark-crypto-primitives` 在 `Fr` 上计算两个域元素的 Poseidon 哈希，记录所用参数集及其来源。用相同参数的参考实现核对输出，再交换两个输入元素观察结果。联系第 C01b 课，了解怎样用域元素作为默克尔树的节点摘要。 |
+
+#### 消息认证与密钥派生
+
+HMAC 用共享密钥生成和验证认证标签。HKDF 则从输入密钥材料提取伪随机密钥，再将其扩展为协议各处需要的密钥。
+
+| 课程 | 示例文件 | 前置课 | 学习重点与随堂验证 |
+| --- | --- | --- | --- |
+| C02a 消息认证（HMAC-SHA-256） | [C02a_hmac.rs](C_cryptography/C02a_hmac.rs) | C01a | 用 RFC 4231 的测试向量核对认证标签，调用库的验证接口检查正确标签，并分别改动消息、标签或密钥，确认验证失败。 |
+| C02b 密钥派生（HKDF） | [C02b_hkdf.rs](C_cryptography/C02b_hkdf.rs) | C02a | 区分 Extract、Expand、`salt` 和 `info`。用 RFC 5869 的向量分别核对两步的输出，再固定输入密钥材料与 `salt`，用不同的 `info` 为两个用途派生密钥。 |
+
+#### 对称加密
+
+先从 AES 的固定长度分组过渡到 CTR 模式，再用 ChaCha20 观察流密码如何生成密钥流。最后看 AEAD 怎样加密明文，并同时认证密文与关联数据。
+
+| 课程 | 示例文件 | 前置课 | 学习重点与随堂验证 |
+| --- | --- | --- | --- |
+| C03a 分组密码（AES 与 CTR 模式） | [C03a_aes_and_ctr.rs](C_cryptography/C03a_aes_and_ctr.rs) | A00 | 调用 AES-128 的单块加密接口并核对标准向量。再用 CTR 的库接口加密跨分组长度的消息，观察计数器块怎样产生密钥流，以及末段如何按实际长度处理。同一密钥下的计数器块须保持唯一。 |
+| C03b 流密码（ChaCha20） | [C03b_chacha20.rs](C_cryptography/C03b_chacha20.rs) | C03a | 用库接口和 RFC 8439 的向量核对由密钥、nonce 和计数器生成的密钥流，验证异或加解密。仅在演示中用同一组密钥、nonce 和起始计数器加密两段等长的明文，观察两段密文的异或等于两段明文的异或。 |
+| C03c 认证加密（AES-GCM 与 ChaCha20-Poly1305） | [C03c_aead.rs](C_cryptography/C03c_aead.rs) | C03a、C03b | 调用两种 AEAD 的库接口做加解密往返，区分密钥、nonce、关联数据（AAD）和认证标签。关联数据保持明文并参与认证。同一密钥的每次加密使用不同的 nonce，再逐项改动密文、标签或 AAD，确认解密报错。 |
+
+#### 公钥加密与密钥协商
+
+先用 RSA 的模幂关系理解公钥加解密，再看 Diffie–Hellman 的共享值怎样用于密钥协商和加密。到 HPKE 时，追踪接收方公钥怎样参与封装，以及收发双方怎样得到 AEAD 所需的密钥。
+
+| 课程 | 示例文件 | 前置课 | 学习重点与随堂验证 |
+| --- | --- | --- | --- |
+| C04 公钥加密（教科书 RSA 与 RSA-OAEP） | [C04_rsa_oaep.rs](C_cryptography/C04_rsa_oaep.rs) | A01、A02a、A02b、C01a | 选两个小素数计算模数和公私钥指数，复用 A01 的模幂写出教科书 RSA 的整数加解密。再用库的 RSA-OAEP 接口加密短消息，验证往返结果，并检查错误私钥和超长消息的处理。 |
+| C05a 椭圆曲线密钥协商（X25519） | [C05a_x25519.rs](C_cryptography/C05a_x25519.rs) | A10a、C02b | 复用 A10a 的 G1 点和标量乘法，写出双方各自计算共享点的步骤并核对 `a(bG) = b(aG)`。再调用 X25519 库接口，按 RFC 7748 的向量核对共享秘密，并用 HKDF 派生会话密钥。通过验证对端公钥的来源，将共享秘密与预期身份绑定。 |
+| C05b 曲线 ElGamal 加解密 | [C05b_elgamal.rs](C_cryptography/C05b_elgamal.rs) | A10a、C05a | 复用曲线点运算，写出发送方用临时标量遮蔽消息点、接收方用私钥恢复消息点的步骤。用同一组输入与 `ark-crypto-primitives` 的结果对照，再改变临时标量，检查密文不同、解密恢复的点相同。 |
+| C05c 公钥混合加密（HPKE） | [C05c_hpke.rs](C_cryptography/C05c_hpke.rs) | C02b、C03c、C05a | 用 `hpke` 的基础模式接口核对 RFC 9180 的接收端向量，再用接收方公钥加密。顺着密钥封装（KEM）、密钥派生（KDF）和 AEAD 理解收发流程，并检查换用另一把私钥或改动 AAD、`info` 时的结果。 |
+
+#### 数字签名
+
+用签名私钥对消息签名，再用验签公钥检查消息和签名。对照 Ed25519、ECDSA 和 RSA-PSS 的公钥类型、签名编码及验签接口。
+
+| 课程 | 示例文件 | 前置课 | 学习重点与随堂验证 |
+| --- | --- | --- | --- |
+| C06a Ed25519 签名 | [C06a_ed25519.rs](C_cryptography/C06a_ed25519.rs) | A10a、C01a | 用 `ed25519-dalek` 签名和验签，按 RFC 8032 的向量核对公钥和签名。保留原签名，分别改动消息或换一把公钥，确认验签失败。 |
+| C06b ECDSA 签名（P-256） | [C06b_ecdsa.rs](C_cryptography/C06b_ecdsa.rs) | A10a、A12、C01a | 复用 `p256` 的点和标量运算，用 RFC 6979 公开向量中的临时标量 `k` 复算签名分量 `r`、`s`。再用库接口签名和验签，对照定长编码与 DER 编码，并分别检查篡改消息和截断编码时的结果。 |
+| C06c RSA-PSS 签名 | [C06c_rsa_pss.rs](C_cryptography/C06c_rsa_pss.rs) | C04 | 用库接口对同一条消息生成两份带随机盐的签名，检查签名不同且都能通过验签。保留签名，分别改动消息或换用另一把 RSA 公钥，确认验签失败。 |
 
 ### Z 常用零知识证明协议
 
@@ -67,7 +112,7 @@
 | 课程 | 计划文件 | 前置课 | 学习重点与随堂验证 |
 | --- | --- | --- | --- |
 | Z01 Schnorr 知识证明 | `Z_zero_knowledge/Z01_schnorr_proof.rs` | A10a | 用曲线点关系 `Y = xG` 学习交互式的承诺、挑战和响应。验证诚实响应，随后单独改动响应并检查拒绝结果。 |
-| Z02 Fiat–Shamir 与交互记录（transcript） | `Z_zero_knowledge/Z02_fiat_shamir.rs` | A12、C01、Z01 | 用协议标签、公开陈述和承诺的规范编码派生 Schnorr 挑战。让证明方和验证方重算同一挑战，再改动公开陈述并试验原证明的验证结果。 |
+| Z02 Fiat–Shamir 与交互记录（transcript） | `Z_zero_knowledge/Z02_fiat_shamir.rs` | A12、C01a、Z01 | 用协议标签、公开陈述和承诺的规范编码派生 Schnorr 挑战。让证明方和验证方重算同一挑战，再改动公开陈述并试验原证明的验证结果。 |
 | Z03 R1CS 约束 | `Z_zero_knowledge/Z03_r1cs_constraints.rs` | A04 | 用矩阵与向量的乘法读懂 R1CS 的系数矩阵 `A`、`B`、`C`，再用 `ark-relations` 把 `x · x = y` 写成一条约束。保持 `y = 9`，分别用 `x = 3` 和 `x = 4` 检查约束是否满足。 |
 | Z04 电路变量与约束组件 | `Z_zero_knowledge/Z04_r1cs_gadgets.rs` | Z03 | 用 `ark-r1cs-std` 的域变量重写第 Z03 课的电路。区分常量、公开输入和私有见证，比较两种写法的约束检查结果。 |
 | Z05 Groth16 证明与验证 | `Z_zero_knowledge/Z05_groth16.rs` | A11、Z04 | 用第 Z04 课的电路完成参数生成、证明生成和验证。先用 `y = 9` 验证，再保留原证明并改用 `y = 10`，确认验证无法通过。 |
@@ -87,13 +132,13 @@
 
 ## 项目组织与实现顺序
 
-- A、C、Z 三组各自编号，从 A00、C01、Z01 开始，分别放在 `A_algebra/`、`C_cryptography/` 和 `Z_zero_knowledge/` 下。已实现的课程各有一个带 `main` 的 `.rs` 文件，并在根目录 `Cargo.toml` 中用 `[[example]]` 注册。
+- A、C、Z 三组分别使用 `A_algebra/`、`C_cryptography/` 和 `Z_zero_knowledge/`。同一主题的连续课程共用数字编号，以 `a`、`b`、`c` 标记顺序，例如 A05a、A05b 和 C03a、C03b、C03c。已实现的课程各有一个带 `main` 的 `.rs` 文件，并在根目录 `Cargo.toml` 中用 `[[example]]` 注册。
 - A 组使用 arkworks 0.5，整数算法对照另用 `num-integer`、`num-bigint` 和 `num-prime`。从根目录执行 `cargo run --example A00_arkworks_setup` 可运行第 A00 课。运行其他示例时，用对应文件名去掉 `.rs` 作为示例名。
 - 共用工具文件直接用功能命名。教学文件在模块声明旁注明实现位置。
 - 第 A01、A02a、A02b 课的手写实现使用标准整数类型，并共用平方–乘法。[整数模幂实现](A_algebra/modular.rs)
 - 第 A02a、A02b 课共用试除分解与素性判定。[试除分解实现](A_algebra/factorization.rs)
 - 第 A04 课的高斯–约当消元也用于第 A08 课构造的有限域方程组。[有限域消元实现](A_algebra/linalg.rs)
-- 第 C01～C06 课按算法选用 RustCrypto、`hpke`、`ed25519-dalek` 和 `ark-crypto-primitives` 等库的接口。
+- 第 C04 课复用第 A01 课的整数模幂，第 C05a、C05b 课复用第 A10a 课的曲线群运算。
 - 第 Z03、Z04 课先独立验证约束，再接入第 Z05 课的 Groth16。第 Z08 课可用 `dusk-plonk` 作为端到端实现的候选，实施时标明库版本、曲线和参数来源。第 Z09 课可在完成第 A09 课后独立实现。
 
 ## 参考资料
@@ -104,8 +149,11 @@
 - Reed–Solomon 码的定义与解码。[华盛顿大学编码理论讲义](https://homes.cs.washington.edu/~anuprao/pubs/codingtheory/lecture4.pdf)
 - BLS12-381 的类型与域参数。[`ark-bls12-381` 文档](https://docs.rs/ark-bls12-381/0.5.0/ark_bls12_381/)
 - G1 点的规范编码与解码校验。[`CanonicalDeserialize` 文档](https://docs.rs/ark-serialize/0.5.0/ark_serialize/trait.CanonicalDeserialize.html)、[BLS12-381 G1 的序列化实现](https://docs.rs/ark-bls12-381/0.5.0/src/ark_bls12_381/curves/g1.rs.html#91-140)
-- 常用加密与签名的库接口。[RustCrypto](https://github.com/RustCrypto)、[`ed25519-dalek` 文档](https://docs.rs/ed25519-dalek/)、[`p256` 文档](https://docs.rs/p256/)
-- RSA-OAEP、RSA-PSS、ElGamal 与混合加密。[PKCS #1 v2.2（RFC 8017）](https://www.rfc-editor.org/rfc/rfc8017.html)、[`ark-crypto-primitives` 加密模块](https://docs.rs/crate/ark-crypto-primitives/0.5.0/source/src/encryption/)、[HPKE 规范（RFC 9180）](https://www.rfc-editor.org/rfc/rfc9180.html)
+- 哈希、默克尔树与有限域哈希。[SHA 测试向量（RFC 6234 §8.5）](https://www.rfc-editor.org/rfc/rfc6234.html#section-8.5)、[默克尔树哈希及包含证明（RFC 9162 §2.1）](https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1)、[Poseidon 论文](https://www.usenix.org/conference/usenixsecurity21/presentation/grassi)、[`ark-crypto-primitives` 哈希模块](https://docs.rs/crate/ark-crypto-primitives/0.5.0/source/src/crh/)
+- 消息认证与密钥派生。[HMAC-SHA-256 向量（RFC 4231）](https://www.rfc-editor.org/rfc/rfc4231.html#section-4)、[HKDF 规范与向量（RFC 5869）](https://www.rfc-editor.org/rfc/rfc5869.html)
+- 对称加密与认证加密。[AES 标准（FIPS 197）](https://csrc.nist.gov/pubs/fips/197/final)、[CTR 模式（NIST SP 800-38A）](https://csrc.nist.gov/pubs/sp/800/38/a/final)、[GCM 模式（NIST SP 800-38D）](https://csrc.nist.gov/pubs/sp/800/38/d/final)、[ChaCha20 与 Poly1305（RFC 8439）](https://www.rfc-editor.org/rfc/rfc8439.html)
+- 公钥加密与密钥协商。[PKCS #1 v2.2（RFC 8017）](https://www.rfc-editor.org/rfc/rfc8017.html)、[X25519 密钥协商及向量（RFC 7748 §6.1）](https://www.rfc-editor.org/rfc/rfc7748.html#section-6.1)、[`ark-crypto-primitives` 加密模块](https://docs.rs/crate/ark-crypto-primitives/0.5.0/source/src/encryption/)、[HPKE 规范（RFC 9180）](https://www.rfc-editor.org/rfc/rfc9180.html)
+- 公钥签名标准与 Rust 接口。[Ed25519 向量（RFC 8032 §7.1）](https://www.rfc-editor.org/rfc/rfc8032.html#section-7.1)、[P-256 签名向量（RFC 6979 §A.2.5）](https://www.rfc-editor.org/rfc/rfc6979.html#appendix-A.2.5)、[数字签名标准（FIPS 186-5）](https://csrc.nist.gov/pubs/fips/186-5/final)、[RustCrypto](https://github.com/RustCrypto)、[`ed25519-dalek` 文档](https://docs.rs/ed25519-dalek/)、[`p256` 文档](https://docs.rs/p256/)
 - 约束系统与电路组件。[`ark-relations` 的 R1CS 文档](https://docs.rs/ark-relations/0.5.1/ark_relations/r1cs/)、[`ark-r1cs-std` 文档](https://docs.rs/ark-r1cs-std/0.5.0/ark_r1cs_std/)
 - Groth16 与 KZG 的 Rust 实现。[arkworks Groth16](https://github.com/arkworks-rs/groth16)、[`ark-poly-commit` 接口与示例](https://docs.rs/ark-poly-commit/latest/ark_poly_commit/)
 - PLONK 的算术化、置换论证及 Rust 实现。[PLONK 论文](https://eprint.iacr.org/2019/953)、[Dusk PLONK](https://github.com/dusk-network/plonk)

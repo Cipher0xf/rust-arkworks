@@ -33,6 +33,25 @@ fn main() {
     println!("A10b. 多标量乘法（MSM）：cargo run --example A10b_msm");
     println!("A11. 双线性配对：cargo run --example A11_pairing");
     println!("A12. 规范序列化：cargo run --example A12_canonical_serialization");
+    println!();
+    println!("常用密码学算法（arkworks_basics/C_cryptography/）");
+    println!("C01a. SHA-256：cargo run --example C01a_sha256");
+    println!("C01b. 默克尔树哈希与包含证明：cargo run --example C01b_merkle_tree");
+    println!("C01c. 有限域哈希（Poseidon）：cargo run --example C01c_poseidon");
+    println!("C02a. 消息认证（HMAC-SHA-256）：cargo run --example C02a_hmac");
+    println!("C02b. 密钥派生（HKDF）：cargo run --example C02b_hkdf");
+    println!("C03a. AES 与 CTR 模式：cargo run --example C03a_aes_and_ctr");
+    println!("C03b. 流密码（ChaCha20）：cargo run --example C03b_chacha20");
+    println!("C03c. 认证加密（AEAD）：cargo run --example C03c_aead");
+    println!("C04. 公钥加密（RSA-OAEP）：cargo run --example C04_rsa_oaep");
+    println!("C05a. 密钥协商（X25519）：cargo run --example C05a_x25519");
+    println!("C05b. 曲线 ElGamal 加解密：cargo run --example C05b_elgamal");
+    println!("C05c. 公钥混合加密（HPKE）：cargo run --example C05c_hpke");
+    println!("C06a. Ed25519 签名：cargo run --example C06a_ed25519");
+    println!("C06b. ECDSA 签名（P-256）：cargo run --example C06b_ecdsa");
+    println!("C06c. RSA-PSS 签名：cargo run --example C06c_rsa_pss");
+    println!();
     println!("arkworks 课程导览见 arkworks_basics/arkworks_course_guide.md。");
     println!("A 组 API 速查见 arkworks_basics/algebra_api_notes.pdf。");
+    println!("C 组 API 速查见 arkworks_basics/cryptography_api_notes.pdf。");
 }

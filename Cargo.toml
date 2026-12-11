@@ -9,6 +9,7 @@ rust-version = "1.85"
 # arkworks 用于教学示例。
 [dev-dependencies]
 ark-bls12-381 = "0.5"
+ark-crypto-primitives = { version = "0.5", features = ["crh", "encryption"] }
 ark-ec = "0.5"
 ark-ff = "0.5"
 ark-poly = "0.5"
@@ -18,6 +19,30 @@ ark-serialize = "0.5"
 num-bigint = "0.4"
 num-integer = "0.1"
 num-prime = { version = "0.7", default-features = false }
+
+# C01a、C01b 使用相同的 SHA-256 接口。
+sha2 = "0.10"
+
+# C02a、C02b 的消息认证与密钥派生。
+hmac = "0.12"
+hkdf = "0.12"
+
+# C03a、C03b、C03c 的分组密码、流密码与认证加密。
+aes = "0.8"
+ctr = "0.9"
+chacha20 = "0.9"
+aes-gcm = "0.10"
+chacha20poly1305 = "0.10"
+
+# C04、C05 与 C06c 的公钥加密、密钥协商和 RSA 签名。
+rsa = "0.9"
+rand = "0.8"
+x25519-dalek = "2"
+hpke = { version = "0.12", default-features = false, features = ["std", "x25519"] }
+
+# C06a、C06b 的椭圆曲线签名。
+ed25519-dalek = "2"
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
 
 # 课程按学习主题存放，使用显式路径保留 cargo run --example <名称> 的运行方式。
 
@@ -125,3 +150,63 @@ path = "arkworks_basics/A_algebra/A11_pairing.rs"
 [[example]]
 name = "A12_canonical_serialization"
 path = "arkworks_basics/A_algebra/A12_canonical_serialization.rs"
+
+[[example]]
+name = "C01a_sha256"
+path = "arkworks_basics/C_cryptography/C01a_sha256.rs"
+
+[[example]]
+name = "C01b_merkle_tree"
+path = "arkworks_basics/C_cryptography/C01b_merkle_tree.rs"
+
+[[example]]
+name = "C01c_poseidon"
+path = "arkworks_basics/C_cryptography/C01c_poseidon.rs"
+
+[[example]]
+name = "C02a_hmac"
+path = "arkworks_basics/C_cryptography/C02a_hmac.rs"
+
+[[example]]
+name = "C02b_hkdf"
+path = "arkworks_basics/C_cryptography/C02b_hkdf.rs"
+
+[[example]]
+name = "C03a_aes_and_ctr"
+path = "arkworks_basics/C_cryptography/C03a_aes_and_ctr.rs"
+
+[[example]]
+name = "C03b_chacha20"
+path = "arkworks_basics/C_cryptography/C03b_chacha20.rs"
+
+[[example]]
+name = "C03c_aead"
+path = "arkworks_basics/C_cryptography/C03c_aead.rs"
+
+[[example]]
+name = "C04_rsa_oaep"
+path = "arkworks_basics/C_cryptography/C04_rsa_oaep.rs"
+
+[[example]]
+name = "C05a_x25519"
+path = "arkworks_basics/C_cryptography/C05a_x25519.rs"
+
+[[example]]
+name = "C05b_elgamal"
+path = "arkworks_basics/C_cryptography/C05b_elgamal.rs"
+
+[[example]]
+name = "C05c_hpke"
+path = "arkworks_basics/C_cryptography/C05c_hpke.rs"
+
+[[example]]
+name = "C06a_ed25519"
+path = "arkworks_basics/C_cryptography/C06a_ed25519.rs"
+
+[[example]]
+name = "C06b_ecdsa"
+path = "arkworks_basics/C_cryptography/C06b_ecdsa.rs"
+
+[[example]]
+name = "C06c_rsa_pss"
+path = "arkworks_basics/C_cryptography/C06c_rsa_pss.rs"
