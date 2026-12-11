@@ -8,11 +8,12 @@
 // 同一消息的两份签名不同，长度均为 256 字节
 // 两份签名均通过验签
 // 改动消息或换用另一把公钥，验签均失败
+// 截短签名可解析，验签因长度不符而失败
 
 use rand::rngs::OsRng;
 use rsa::{
     RsaPrivateKey, RsaPublicKey,
-    pss::{BlindedSigningKey, VerifyingKey},
+    pss::{BlindedSigningKey, Signature, VerifyingKey},
     signature::{Keypair, RandomizedSigner, SignatureEncoding, Verifier},
 };
 use sha2::Sha256;
@@ -63,6 +64,14 @@ fn main() {
     let other_verifier = VerifyingKey::<Sha256>::new_with_salt_len(other_public, SALT_LEN);
     assert!(other_verifier.verify(message, &first).is_err());
     println!("改动消息或换用另一把公钥，验签均失败");
+
+    // 5. 这个版本的 Signature::try_from 记住字节长度。验签时才核对长度是否等于模数字节数。
+    let encoded = first.to_bytes();
+    let decoded = Signature::try_from(encoded.as_ref()).expect("解析完整签名");
+    assert_eq!(decoded, first);
+    let truncated = Signature::try_from(&encoded[..signature_len - 1]).expect("解析截短签名");
+    assert!(verifying_key.verify(message, &truncated).is_err());
+    println!("截短签名可解析，验签因长度不符而失败");
 }
 
 // 练习（先预测，再运行核对）
@@ -70,5 +79,5 @@ fn main() {
 // 2. 编码第一份签名并翻转其中一个比特，观察恢复签名对象与验签分别返回什么。
 //
 // 接口练习
-// 用 SignatureEncoding::to_bytes 导出签名，用 rsa::pss::Signature::try_from 解析字节，
-// 再用原消息和公钥验签。将输入改为截短一字节的编码，比较解析和验签结果。
+// 在完整签名的编码前加一个零字节。用 rsa::pss::Signature::try_from 解析，
+// 检查 encoded_len 如何变化，再用原消息和公钥验签。

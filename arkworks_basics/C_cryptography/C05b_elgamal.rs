@@ -9,6 +9,7 @@
 // 手写解密和库解密均恢复明文点：true
 // 改用另一个临时标量后密文不同：true
 // 两份密文都恢复同一个明文点：true
+// 换用另一私钥得到不同的明文点，解密仍返回 Ok
 
 use ark_bls12_381::{Fr, G1Projective};
 use ark_crypto_primitives::encryption::{
@@ -73,7 +74,7 @@ fn main() {
         first_recovered == message && library_recovered == message_affine
     );
 
-    // 3. 固定公钥和明文，改用另一个非零临时标量。实际加密时，每次都重新随机选取 r。
+    // 3. 固定公钥和明文，改用另一个非零临时标量。实际加密时，每次都独立随机选取非零 r。
     let second_randomness = Fr::from(5_u64);
     let second_ciphertext = encrypt_point(generator, public_key, message, second_randomness);
     assert_ne!(first_ciphertext, second_ciphertext);
@@ -88,6 +89,13 @@ fn main() {
         "两份密文都恢复同一个明文点：{}",
         first_recovered == second_recovered
     );
+
+    // 4. 曲线 ElGamal 解密只做群运算。消息完整性需要额外的认证机制。
+    let other_secret = SecretKey(Fr::from(8_u64));
+    let wrong_key_output = LibraryElGamal::decrypt(&parameters, &other_secret, &library_ciphertext)
+        .expect("曲线 ElGamal 仍返回解密得到的点");
+    assert_ne!(wrong_key_output, message_affine);
+    println!("换用另一私钥得到不同的明文点，解密仍返回 Ok");
 }
 
 fn encrypt_point(
@@ -108,7 +116,7 @@ fn decrypt_point(ciphertext: (G1Projective, G1Projective), secret_scalar: Fr) ->
 
 // 练习（先预测，再运行核对）
 // 1. 先手算两份密文的第二个点分别是 G 的多少倍，再用标量乘法验证。
-// 2. 换一把私钥解密，观察得到的点与原明文点之间的关系。
+// 2. 手算把私钥标量从 7 换成 8 后得到的点，再用标量乘法核对 wrong_key_output。
 //
 // 接口练习
 // 将第二个临时标量传给 LibraryElGamal::encrypt，再逐点与第二份手写密文核对。

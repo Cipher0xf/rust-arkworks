@@ -43,12 +43,13 @@ fn main() {
     let parameters =
         PoseidonConfig::new(full_rounds, partial_rounds, alpha, mds, ark, rate, capacity);
 
-    // 2. evaluate 接收 Fr 元素的切片，返回一个 Fr 元素。这个例子固定输入长度为 2。
+    // 2. evaluate 接收 Fr 元素的切片，返回一个 Fr 元素。这里用 [Fr; 2] 固定输入长度。
+    // 使用变长输入时，协议应约定能区分长度和用途的输入编码。
     // 以下参考值用独立的整数模运算得到。按库的海绵布局，从状态 (0, 1, 2)
     // 出发，依次加轮常数、应用 S 盒并乘以 mds，取 39 轮后状态中的第二个元素。
     let left = Fr::from(1_u64);
     let right = Fr::from(2_u64);
-    let input = [left, right];
+    let input: [Fr; 2] = [left, right];
     let digest = CRH::<Fr>::evaluate(&parameters, input.as_slice()).expect("计算 Poseidon 摘要");
     let expected: Fr =
         MontFp!("15097507876956563474224915811700428590665428051852057322491674301805944149214");
@@ -75,5 +76,6 @@ fn main() {
 //
 // 接口练习
 // 导入 sponge 模块的 CryptographicSponge、FieldBasedCryptographicSponge，
-// 用 PoseidonSponge::new(&parameters) 创建状态，依次调用 absorb(&left) 和 absorb(&right)。
+// 从 sponge::poseidon 导入 PoseidonSponge，用 new(&parameters) 创建状态，
+// 依次调用 absorb(&left) 和 absorb(&right)。
 // 用 squeeze_native_field_elements(1)[0] 核对 CRH::evaluate 的结果。

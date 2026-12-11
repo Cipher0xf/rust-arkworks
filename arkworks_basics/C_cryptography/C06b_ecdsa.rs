@@ -30,22 +30,25 @@ const EXPECTED_R: &str = "efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0e
 const EXPECTED_S: &str = "f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8";
 
 fn main() {
-    // 1. 从公开向量读取私钥 d 和临时标量 k。复算固定向量时使用给出的 k。
+    // 1. 从公开向量读取私钥 d 和临时标量 k。两者都在 1 到 n - 1 之间。
+    // 固定 k 只用于复算这组公开数据，正常签名由库为指定密钥和消息派生 k。
     let message = b"sample";
     let private_key = U256::from_be_hex(TEST_PRIVATE_KEY).to_be_byte_array();
     let nonce = U256::from_be_hex(TEST_NONCE).to_be_byte_array();
     let d = Scalar::from_repr(private_key).expect("测试私钥是有效标量");
-    let k = Scalar::from_repr(nonce).expect("测试 nonce 是有效标量");
+    assert_ne!(d, Scalar::ZERO);
+    let k = Scalar::from_repr(nonce).expect("测试临时标量在标量域内");
+    let k_inverse = k.invert().expect("测试临时标量非零");
 
     // 曲线坐标模素数 p 运算，签名标量模基点的阶 n 运算。
     // 先算点 kG，再把它的横坐标按 n 取模得到 r。
     let point = (ProjectivePoint::GENERATOR * k).to_affine();
     let r = <Scalar as Reduce<U256>>::reduce_bytes(&point.x());
 
-    // P-256 的阶是 256 位，SHA-256 摘要也是 256 位，直接将摘要按 n 取模得到 z。
+    // P-256 的阶和 SHA-256 摘要都是 256 位。将摘要按大端解释为整数，在标量域中取模得到 z。
     // 在标量域计算 s = k⁻¹(z + rd) mod n。
     let z = <Scalar as Reduce<U256>>::reduce_bytes(&Sha256::digest(message));
-    let s = k.invert().expect("测试 nonce 非零") * (z + r * d);
+    let s = k_inverse * (z + r * d);
     let r_bytes = r.to_repr();
     let s_bytes = s.to_repr();
     assert_eq!(format!("{r_bytes:x}"), EXPECTED_R);

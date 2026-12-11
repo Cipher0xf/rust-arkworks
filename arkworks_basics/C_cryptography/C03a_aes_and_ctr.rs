@@ -6,7 +6,7 @@
 // 预期输出（不含 Cargo 提示）
 // AES-128 加密初始计数器 = ec8cdf7398607cb0f2d21675ea9ea1e4
 // CTR 密文（20 字节）= 874d6191b620e3261bef6864990db6ce9806f66b
-// 首块密文等于明文与密钥流的异或
+// 两个分组中的密文均等于明文与密钥流的异或
 // CTR 解密恢复明文：true
 
 use aes::{
@@ -55,10 +55,19 @@ fn main() {
     assert_eq!(ciphertext_hex, CIPHERTEXT_PREFIX);
     println!("CTR 密文（{} 字节）= {ciphertext_hex}", ciphertext.len());
 
-    for (index, &keystream_byte) in first_keystream.iter().enumerate() {
-        assert_eq!(ciphertext[index], plaintext[index] ^ keystream_byte);
+    // 用 AES 单独加密下一个计数器，再逐字节核对包括末尾 4 字节在内的 CTR 密文。
+    let next_counter = u128::from_be_bytes(initial_counter)
+        .checked_add(1)
+        .expect("测试计数器可递增");
+    let mut second_keystream = next_counter.to_be_bytes().into();
+    aes.encrypt_block(&mut second_keystream);
+    let direct_keystream = first_keystream.iter().chain(second_keystream.iter());
+    for ((&plain_byte, &encrypted_byte), &stream_byte) in
+        plaintext.iter().zip(&ciphertext).zip(direct_keystream)
+    {
+        assert_eq!(encrypted_byte, plain_byte ^ stream_byte);
     }
-    println!("首块密文等于明文与密钥流的异或");
+    println!("两个分组中的密文均等于明文与密钥流的异或");
 
     // 3. 接收方用相同的密钥与初始计数器新建状态，再异或一次即可复原明文。
     // 同一把密钥下，每次加密占用的计数器块范围都必须与此前的加密互不重叠。
@@ -75,11 +84,11 @@ fn to_hex(bytes: &[u8]) -> String {
 }
 
 // 练习（先预测，再运行核对）
-// 1. 将明文缩短到 17 字节，检查密文长度及其是否与标准向量的对应前缀一致。
+// 1. 将明文缩短到 17 字节，核对密文长度和 CIPHERTEXT_PREFIX 的前 34 个十六进制字符。
 // 2. 翻转密文的一个比特，观察解密后哪一位明文发生变化。
 //
 // 接口练习
-// 用同一个 CTR 状态连续对 chunks_mut(7) 得到的各段调用 apply_keystream，
-// 与本课一次性加密的结果对照。
+// 为分段试验从相同的初始计数器新建一个 CTR 状态。连续对明文副本的 chunks_mut(7)
+// 各段调用 apply_keystream，核对它与同一条明文的一次性加密结果是否一致。
 //
 // CTR 提供机密性。第 C03c 课的 AEAD 还会用标签验证密文的完整性。

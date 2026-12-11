@@ -7,7 +7,7 @@
 // AES-128-GCM 认证标签 = f07c2528eea2fca1211f905e1b6a881b
 // ChaCha20-Poly1305 认证标签 = 1ae10b594f09e26a7e902ecbd0600691
 // 两种 AEAD 均符合测试向量，并恢复原明文
-// 分别改动密文、标签或 AAD，两种 AEAD 均拒绝
+// 分别改动密文、标签、AAD 或 nonce，两种 AEAD 均拒绝
 
 use aes_gcm::{
     Aes128Gcm,
@@ -82,7 +82,7 @@ fn main() {
     );
     println!("ChaCha20-Poly1305 认证标签 = {chacha_tag}");
     println!("两种 AEAD 均符合测试向量，并恢复原明文");
-    println!("分别改动密文、标签或 AAD，两种 AEAD 均拒绝");
+    println!("分别改动密文、标签、AAD 或 nonce，两种 AEAD 均拒绝");
 }
 
 fn check_aead_vector<C: Aead>(
@@ -111,7 +111,7 @@ fn check_aead_vector<C: Aead>(
         .expect("验证通过后恢复明文");
     assert_eq!(opened, plaintext);
 
-    // 4. 两组向量都含有密文与 AAD。每次只改一项，并把原来的 nonce 交给解密方。
+    // 4. 两组向量都含有密文与 AAD。每次只改一个解密输入，其余输入取原值。
     // 认证失败时，decrypt 返回 Err。
     let mut changed_ciphertext = sealed.clone();
     changed_ciphertext[0] ^= 1;
@@ -152,6 +152,14 @@ fn check_aead_vector<C: Aead>(
                     aad: &changed_aad
                 }
             )
+            .is_err()
+    );
+
+    let mut changed_nonce = nonce.clone();
+    changed_nonce[0] ^= 1;
+    assert!(
+        cipher
+            .decrypt(&changed_nonce, Payload { msg: &sealed, aad })
             .is_err()
     );
 

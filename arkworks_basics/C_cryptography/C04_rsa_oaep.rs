@@ -8,7 +8,7 @@
 // 整数加解密：65 → 2790 → 65
 // RSA-OAEP 公钥加密、私钥解密往返成功
 // 更换私钥后，解密被拒绝
-// 2048 位 RSA-OAEP/SHA-256：190 字节可加密，191 字节被拒绝
+// 2048 位 RSA-OAEP/SHA-256：190 字节可往返，191 字节被拒绝
 
 // 复用第 A01 课的平方–乘法。
 #[path = "../A_algebra/modular.rs"]
@@ -90,17 +90,19 @@ fn main() {
     assert_eq!(max_len, 190);
     let at_limit = vec![0_u8; max_len];
     let too_long = vec![0_u8; max_len + 1];
-    assert!(
-        public_key
-            .encrypt(&mut rng, Oaep::new::<Sha256>(), &at_limit)
-            .is_ok()
-    );
+    let at_limit_ciphertext = public_key
+        .encrypt(&mut rng, Oaep::new::<Sha256>(), &at_limit)
+        .expect("加密恰好达到长度上限的消息");
+    let at_limit_recovered = private_key
+        .decrypt_blinded(&mut rng, Oaep::new::<Sha256>(), &at_limit_ciphertext)
+        .expect("解密恰好达到长度上限的消息");
+    assert_eq!(at_limit_recovered, at_limit);
     assert!(matches!(
         public_key.encrypt(&mut rng, Oaep::new::<Sha256>(), &too_long),
         Err(Error::MessageTooLong)
     ));
     println!(
-        "{key_bits} 位 RSA-OAEP/SHA-256：{max_len} 字节可加密，{} 字节被拒绝",
+        "{key_bits} 位 RSA-OAEP/SHA-256：{max_len} 字节可往返，{} 字节被拒绝",
         too_long.len()
     );
 }

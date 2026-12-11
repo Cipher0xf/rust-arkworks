@@ -42,6 +42,7 @@ fn main() {
     assert!(!verify_tag(&key, b"Hi there", &tag));
     assert!(!verify_tag(&key, message, &changed_tag));
     assert!(!verify_tag(&changed_key, message, &tag));
+    assert!(!verify_tag(&key, message, &tag[..tag.len() - 1]));
     println!("分别改动消息、标签或密钥，验证均失败");
 }
 
@@ -54,7 +55,7 @@ fn verify_tag(key: &[u8], message: &[u8], tag: &[u8]) -> bool {
 
 // 练习（先预测，再运行核对）
 // 1. 分两次 update 输入 b"Hi " 和 b"There"，核对标签是否与标准向量相同。
-// 2. 仅截掉标签最后一个字节，把剩余字节传给 verify_tag，检查验证结果。
+// 2. 把标签复制到 Vec 后追加一个零字节，用 verify_tag 核对多一个字节时的结果。
 //
 // 接口练习
 // 在 verify_tag 中观察 verify_slice 的原始返回值，分别匹配 Ok(()) 和 Err(error)。

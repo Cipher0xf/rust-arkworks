@@ -28,7 +28,8 @@ fn main() {
     println!("SHA-256(\"abc\") = {digest_hex}");
     println!("摘要长度：{} 字节", digest.len());
 
-    // 2. update() 按调用顺序接收字节。两次调用依次输入 a 和 bc，合起来仍是 abc。
+    // 2. SHA-256 内部按 64 字节分组处理。update() 接收任意长度的片段，按调用顺序拼接。
+    // 两次调用依次输入 a 和 bc，合起来仍是 abc。
     // finalize() 完成计算并消耗本次哈希的状态。下一条消息需要新的状态。
     let mut hasher = Sha256::new();
     hasher.update(&message[..1]);
@@ -55,7 +56,7 @@ fn main() {
 // 2. 用空输入和 b"abc" 分别求摘要，核对两者的长度。
 //
 // 接口练习
-// 对大小超过 64 字节的字节串，借助切片的 chunks(17) 和 Digest::update 逐段输入。
+// 取 [b'a'; 129]，借助切片的 chunks(17) 和 Digest::update 逐段输入，跨过内部分组边界。
 // 将 finalize 的结果与 Digest::digest 计算的摘要对照。最后一段可能少于 17 字节。
 //
 // 第 C01b 课会把这些摘要字节用作默克尔树的节点值。

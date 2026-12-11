@@ -41,7 +41,7 @@ fn main() {
     let proof = inclusion_proof(&leaves, leaf_index).expect("索引在树的范围内");
     assert_eq!(proof, [hash_leaf(b"D"), merkle_root(&leaves[..2])]);
 
-    // 验证者事先取得可信的树根与树大小。它只需要被验证的叶子、索引和证明。
+    // 验证者从同一可信树头取得树根与树大小，再用叶子、索引和证明检查指定位置。
     assert!(verify_inclusion(leaf, leaf_index, tree_size, &proof, &root));
     println!("叶子 C 的证明包含 {} 个兄弟摘要，验证通过", proof.len());
 
@@ -106,6 +106,11 @@ fn main() {
     );
     assert!(inclusion_proof(&[], 0).is_none());
     assert!(!verify_inclusion(leaf, 0, 0, &[], &empty_root));
+
+    // 单片空叶仍要哈希叶子前缀 0x00。它有索引 0 和一份空证明。
+    let empty_leaf_root = merkle_root(&[b""]);
+    assert_ne!(empty_leaf_root, empty_root);
+    assert!(verify_inclusion(b"", 0, 1, &[], &empty_leaf_root));
 }
 
 fn hash_leaf(leaf: &[u8]) -> Hash {

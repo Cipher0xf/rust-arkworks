@@ -5,27 +5,32 @@
 //
 // 预期输出（不含 Cargo 提示）
 // 套件：DHKEM(X25519, HKDF-SHA256) / HKDF-SHA256 / ChaCha20-Poly1305
-// RFC 9180 的首条密文通过解封和解密
+// RFC 9180 的两条密文按顺序解密成功，乱序被拒绝
 // 封装值长度：32 字节
 // 对应私钥恢复原明文：true
 // 错误私钥、改动 AAD 或不同 info 均导致解密失败
 
 use hpke::{
-    Deserializable, HpkeError, Kem, OpModeR, OpModeS, Serializable, aead::ChaCha20Poly1305,
-    kdf::HkdfSha256, kem::X25519HkdfSha256, setup_receiver, setup_sender,
+    Deserializable, HpkeError, Kem, OpModeR, OpModeS, Serializable,
+    aead::{AeadCtxR, ChaCha20Poly1305},
+    kdf::HkdfSha256,
+    kem::X25519HkdfSha256,
+    setup_receiver, setup_sender,
 };
 use rand::rngs::OsRng;
 
 type HybridKem = X25519HkdfSha256;
+type ReceiverContext = AeadCtxR<ChaCha20Poly1305, HkdfSha256, HybridKem>;
 
 fn main() {
     println!("套件：DHKEM(X25519, HKDF-SHA256) / HKDF-SHA256 / ChaCha20-Poly1305");
 
     // 1. 先用 RFC 的公开向量检查接收端，便于与独立实现核对。
     check_rfc_vector();
-    println!("RFC 9180 的首条密文通过解封和解密");
+    println!("RFC 9180 的两条密文按顺序解密成功，乱序被拒绝");
 
-    // 2. 接收方生成密钥对，发送方取得接收方公钥。基础模式的发送方身份由应用另行认证。
+    // 2. 接收方生成密钥对，发送方通过可信途径取得接收方公钥。
+    // 基础模式的发送方身份由应用另行认证。
     let mut rng = OsRng;
     let (receiver_secret, receiver_public) = HybridKem::gen_keypair(&mut rng);
     let info = b"rust-arkworks:c05c:v1";
@@ -87,18 +92,25 @@ fn open_first_message(
     aad: &[u8],
     ciphertext: &[u8],
 ) -> Result<Vec<u8>, HpkeError> {
+    receiver_at_start(receiver_secret, encapped_bytes, info)?.open(ciphertext, aad)
+}
+
+fn receiver_at_start(
+    receiver_secret: &<HybridKem as Kem>::PrivateKey,
+    encapped_bytes: &[u8],
+    info: &[u8],
+) -> Result<ReceiverContext, HpkeError> {
     let encapped_key = <HybridKem as Kem>::EncappedKey::from_bytes(encapped_bytes)?;
-    let mut receiver = setup_receiver::<ChaCha20Poly1305, HkdfSha256, HybridKem>(
+    setup_receiver::<ChaCha20Poly1305, HkdfSha256, HybridKem>(
         &OpModeR::Base,
         receiver_secret,
         &encapped_key,
         info,
-    )?;
-    receiver.open(ciphertext, aad)
+    )
 }
 
 fn check_rfc_vector() {
-    // RFC 9180 A.2.1 的 Base 模式。skRm 是公开测试私钥，取序号 0 的 enc 和带标签的密文。
+    // RFC 9180 A.2.1 的 Base 模式。用公开的 skRm 和 enc 解封后，按序打开前两条密文。
     // https://www.rfc-editor.org/rfc/rfc9180.html#appendix-A.2.1.1
     let secret_bytes = [
         0x80, 0x57, 0x99, 0x1e, 0xef, 0x8f, 0x1f, 0x1a, 0xf1, 0x8f, 0x4a, 0x94, 0x91, 0xd1, 0x6a,
@@ -110,22 +122,40 @@ fn check_rfc_vector() {
         0x76, 0xfa, 0x7d, 0xdb, 0x54, 0xc6, 0xa8, 0x02, 0x9e, 0xa3, 0x3f, 0x95, 0x79, 0x6b, 0xf2,
         0xac, 0x4a,
     ];
-    let ciphertext = [
+    let ciphertext_0 = [
         0x1c, 0x52, 0x50, 0xd8, 0x03, 0x4e, 0xc2, 0xb7, 0x84, 0xba, 0x2c, 0xfd, 0x69, 0xdb, 0xdb,
         0x8a, 0xf4, 0x06, 0xcf, 0xe3, 0xff, 0x93, 0x8e, 0x13, 0x1f, 0x0d, 0xef, 0x8c, 0x8b, 0x60,
         0xb4, 0xdb, 0x21, 0x99, 0x3c, 0x62, 0xce, 0x81, 0x88, 0x3d, 0x2d, 0xd1, 0xb5, 0x1a, 0x28,
     ];
+    let ciphertext_1 = [
+        0x6b, 0x53, 0xc0, 0x51, 0xe4, 0x19, 0x9c, 0x51, 0x8d, 0xe7, 0x95, 0x94, 0xe1, 0xc4, 0xab,
+        0x18, 0xb9, 0x6f, 0x08, 0x15, 0x49, 0xd4, 0x5c, 0xe0, 0x15, 0xbe, 0x00, 0x20, 0x90, 0xbb,
+        0x11, 0x9e, 0x85, 0x28, 0x53, 0x37, 0xcc, 0x95, 0xba, 0x5f, 0x59, 0x99, 0x2d, 0xc9, 0x8c,
+    ];
     let receiver_secret =
         <HybridKem as Kem>::PrivateKey::from_bytes(&secret_bytes).expect("解析 RFC 9180 测试私钥");
-    let recovered = open_first_message(
-        &receiver_secret,
-        &encapped_bytes,
-        b"Ode on a Grecian Urn",
-        b"Count-0",
-        &ciphertext,
-    )
-    .expect("解封并解密 RFC 9180 的首条密文");
-    assert_eq!(recovered, b"Beauty is truth, truth beauty");
+    let mut receiver =
+        receiver_at_start(&receiver_secret, &encapped_bytes, b"Ode on a Grecian Urn")
+            .expect("解封 RFC 9180 的封装值");
+
+    // 新上下文从序号 0 开始。失败时序号停在原位，成功后推进到下一条。
+    assert_eq!(
+        receiver.open(&ciphertext_1, b"Count-1"),
+        Err(HpkeError::OpenError)
+    );
+    let plaintext = b"Beauty is truth, truth beauty";
+    assert_eq!(
+        receiver
+            .open(&ciphertext_0, b"Count-0")
+            .expect("解密序号 0"),
+        plaintext
+    );
+    assert_eq!(
+        receiver
+            .open(&ciphertext_1, b"Count-1")
+            .expect("解密序号 1"),
+        plaintext
+    );
 }
 
 // 练习（先预测，再运行核对）

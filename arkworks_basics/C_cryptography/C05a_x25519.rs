@@ -8,6 +8,7 @@
 // 双方公钥符合 RFC 7748 向量：true
 // X25519 共享秘密 = 4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742
 // 双方派生出相同的 32 字节会话密钥：true
+// 全零共享秘密在派生密钥前被拒绝
 
 use ark_bls12_381::{Fr, G1Projective};
 use ark_ec::PrimeGroup;
@@ -68,28 +69,40 @@ fn main() {
         .collect();
     assert_eq!(bob_shared, alice_shared);
     assert_eq!(shared_hex, EXPECTED_SHARED);
+    // 这里显示的是 RFC 7748 已公开的测试值。
     println!("X25519 共享秘密 = {shared_hex}");
 
     // 3. 共享秘密用作 HKDF 的输入密钥材料。双方按相同的角色顺序把公钥放入 info。
     // 要把会话密钥绑定到对方的身份，协议还需验证收到的公钥，例如核对预先登记的公钥。
-    let alice_key = derive_session_key(&alice_shared, &alice_public, &bob_public);
-    let bob_key = derive_session_key(&bob_shared, &alice_public, &bob_public);
+    let alice_key = derive_session_key(&alice_shared, &alice_public, &bob_public)
+        .expect("RFC 7748 的共享秘密非零");
+    let bob_key = derive_session_key(&bob_shared, &alice_public, &bob_public)
+        .expect("RFC 7748 的共享秘密非零");
     let same_key = alice_key == bob_key;
     assert!(same_key);
     println!(
         "双方派生出相同的 {} 字节会话密钥：{same_key}",
         alice_key.len()
     );
+
+    // 4. 低阶输入的测试用例。库的原始 x25519 接口会返回全零值，由调用方决定中止协商。
+    let invalid_public = [0; 32];
+    let invalid_shared = x25519(ALICE_SECRET, invalid_public);
+    assert_eq!(invalid_shared, [0; 32]);
+    assert!(derive_session_key(&invalid_shared, &alice_public, &invalid_public).is_none());
+    println!("全零共享秘密在派生密钥前被拒绝");
 }
 
 fn derive_session_key(
     shared_secret: &[u8; 32],
     alice_public: &[u8; 32],
     bob_public: &[u8; 32],
-) -> [u8; 32] {
+) -> Option<[u8; 32]> {
     // RFC 7748 §6.1 给出遍历全部字节并按位或的全零检查方式。
     let combined = shared_secret.iter().fold(0, |acc, &byte| acc | byte);
-    assert_ne!(combined, 0, "拒绝全零共享秘密");
+    if combined == 0 {
+        return None;
+    }
 
     let mut info = b"rust-arkworks:v1:x25519:session-key".to_vec();
     info.extend_from_slice(alice_public);
@@ -97,7 +110,7 @@ fn derive_session_key(
     let hkdf = Hkdf::<Sha256>::new(None, shared_secret);
     let mut key = [0; 32];
     hkdf.expand(&info, &mut key).expect("扩展 32 字节会话密钥");
-    key
+    Some(key)
 }
 
 // 练习（先预测，再运行核对）

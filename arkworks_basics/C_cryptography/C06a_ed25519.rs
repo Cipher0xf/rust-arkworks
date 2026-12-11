@@ -8,6 +8,7 @@
 // 原消息通过验签：true
 // 改动消息后验签失败：true
 // 换用另一把公钥后验签失败：true
+// 改动后的 64 字节签名可解析，严格验签失败
 
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 
@@ -29,7 +30,7 @@ const EXPECTED_SIGNATURE: [u8; 64] = [
 ];
 
 fn main() {
-    // 1. 从测试种子构造签名私钥，将消息字节直接交给 Ed25519 的 sign。
+    // 1. 从测试种子构造签名私钥，将原消息交给 sign。Ed25519 在算法内部使用 SHA-512。
     // 对同一把私钥和同一条消息，Ed25519 生成相同的签名。
     let signing_key = SigningKey::from_bytes(&SEED);
     let message = [0x72];
@@ -43,7 +44,7 @@ fn main() {
         signature_bytes.len()
     );
 
-    // 2. 验签方从字节恢复公钥与签名。verify_strict 还会检查并拒绝低阶公钥。
+    // 2. 验签方从字节恢复公钥与签名。verify_strict 会检查公钥和签名中编码的点 R，并拒绝低阶点。
     // 将签名归属于特定发送方时，验签方需要核实公钥的来源。
     let verifying_key = VerifyingKey::from_bytes(&public_key_bytes).expect("解析 Ed25519 公钥");
     let signature = Signature::from_slice(&signature_bytes).expect("解析 Ed25519 签名");
@@ -64,6 +65,17 @@ fn main() {
     assert!(changed_message_rejected && wrong_key_rejected);
     println!("改动消息后验签失败：{changed_message_rejected}");
     println!("换用另一把公钥后验签失败：{wrong_key_rejected}");
+
+    // 4. 解析签名先检查长度。改动标量 S 的一个字节仍能解析，验签会检查实际内容。
+    let mut changed_signature_bytes = signature_bytes;
+    changed_signature_bytes[32] ^= 1;
+    let changed_signature = Signature::from_slice(&changed_signature_bytes).expect("解析等长签名");
+    assert!(
+        verifying_key
+            .verify_strict(&message, &changed_signature)
+            .is_err()
+    );
+    println!("改动后的 64 字节签名可解析，严格验签失败");
 }
 
 // 练习（先预测，再运行核对）
