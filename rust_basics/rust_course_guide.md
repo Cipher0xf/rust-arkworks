@@ -1,44 +1,31 @@
 # Rust 基础课程导览
 
-从课程索引进入十个可运行的示例，也可以按主题查找规则、短示例和易错点。按顺序学习可查看 [README 的学习路线](../README.md#学习路线)。离线阅读可查阅 [Rust 基础笔记](rust_notes.pdf)。
+下面的 **01～10 是可运行的课号**，手册的 **1～18 是知识主题**。先按课号打开示例，遇到问题再点同一行的复习链接。离线阅读见 [Rust 基础笔记](rust_notes.pdf)，运行方法见[项目首页](../README.md#快速开始)。
 
-项目的十个课程示例和本导览中的代码都使用 **Rust 2024 edition** 和标准库。导览也收录了生命周期、智能指针等可继续查阅的主题。用 `rustdoc --test --edition=2024 rust_basics/rust_course_guide.md` 可验证代码块，`compile_fail` 标记的反例以编译失败为预期结果。
+## 课程索引
 
-## 目录
+| 单元 | 课程与源码 | 读代码时先看什么 | 手册 |
+| --- | --- | --- | --- |
+| 表达式与控制流 | [01 变量与类型](01_variables_and_types.rs) | 标出每一个 `let` 的作用域，区分遮蔽和赋值 | [绑定与类型](#types) |
+| 表达式与控制流 | [02 控制流](02_control_flow.rs) | 逐次记录循环变量，区分跳过本轮与退出循环 | [分支与循环](#flow) |
+| 表达式与控制流 | [03 函数](03_functions.rs) | 分清块内分号和结束外层 `let` 的分号 | [函数与表达式](#flow) |
+| 所有权与数据 | [04 所有权与借用](04_ownership_and_borrowing.rs) | 标出所有者和引用最后一次使用的位置 | [移动](#ownership) · [借用](#borrowing) |
+| 所有权与数据 | [05 字符串与集合](05_strings_and_collections.rs) | 画出 UTF-8 字节边界，再读 `get` 的返回值 | [字符串](#strings) · [集合](#collections) |
+| 类型与错误 | [06 结构体、枚举与模式匹配](06_struct_enum_match.rs) | 比较匹配值和匹配引用对字段所有权的影响 | [结构体与枚举](#custom-types) |
+| 类型与错误 | [07 Option 与 Result](07_option_and_result.rs) | 追踪第一个失败的 `?` 从哪个函数返回 | [错误处理](#errors) |
+| 抽象与验证 | [08 泛型与 trait](08_generics_and_traits.rs) | 从函数体中的操作反推所需约束 | [泛型与约束](#traits) |
+| 抽象与验证 | [09 闭包与迭代器](09_closures_and_iterators.rs) | 在每一步标注迭代项的类型和实际执行时间 | [迭代器](#iterators) |
+| 抽象与验证 | [10 模块与测试](10_modules_and_tests.rs) | 找到公开入口，检查 29 与 30 分钟的分界 | [模块](#modules) · [测试](#testing) |
 
-1. [项目结构与 Cargo 命令](#project)
-2. [变量、常量与基础类型](#types)
-3. [控制流、函数与表达式](#flow)
-4. [所有权、移动、复制与克隆](#ownership)
-5. [借用、引用与参数设计](#borrowing)
-6. [字符串、UTF-8 与切片](#strings)
-7. [常用集合](#collections)
-8. [结构体、枚举与模式匹配](#custom-types)
-9. [Option、Result 与错误处理](#errors)
-10. [泛型、trait 与常用约束](#traits)
-11. [生命周期](#lifetimes)
-12. [闭包与迭代器](#iterators)
-13. [模块、路径与可见性](#modules)
-14. [测试、文档、宏与调试](#testing)
-15. [智能指针与并发入门](#pointers)
-16. [常见报错与排查顺序](#diagnostics)
-17. [复习自查清单](#checklist)
-18. [官方资料入口](#references)
+先执行 `cargo run -- 04` 看问题，再执行 `cargo run --example 04_ownership_and_borrowing`。每次只打开一组注释反例。编译失败时先读第一条诊断，运行时出错则核对触发错误的输入。做完后恢复注释。
 
-### 课程索引
+## 手册目录
 
-| 课程 | 源文件 | 复习重点 |
-| --- | --- | --- |
-| 01 | [变量与类型](01_variables_and_types.rs) | `let`、`mut`、遮蔽、标量与复合类型 |
-| 02 | [控制流](02_control_flow.rs) | 条件、循环、范围、`break` 与 `continue` |
-| 03 | [函数](03_functions.rs) | 参数、返回值、语句与表达式 |
-| 04 | [所有权与借用](04_ownership_and_borrowing.rs) | move、Copy、Clone、共享与可变借用 |
-| 05 | [字符串与集合](05_strings_and_collections.rs) | `String`、`&str`、UTF-8、`Vec`、`HashMap` |
-| 06 | [结构体与枚举](06_struct_enum_match.rs) | `struct`、`impl`、`enum`、`match` |
-| 07 | [Option 与 Result](07_option_and_result.rs) | 缺值、失败、默认值与 `?` |
-| 08 | [泛型与 trait](08_generics_and_traits.rs) | 类型参数、默认方法、trait 约束 |
-| 09 | [闭包与迭代器](09_closures_and_iterators.rs) | 捕获变量、惰性执行、借用与消费 |
-| 10 | [模块与测试](10_modules_and_tests.rs) | 模块路径、可见性、单元测试 |
+[项目与 Cargo](#project) · [变量与类型](#types) · [控制流与函数](#flow) · [所有权](#ownership) · [借用](#borrowing) · [字符串](#strings) · [集合](#collections) · [自定义类型](#custom-types) · [错误处理](#errors) · [泛型与 trait](#traits) · [迭代器](#iterators) · [模块](#modules) · [测试与调试](#testing)
+
+补充阅读包括[生命周期](#lifetimes)和[智能指针与并发](#pointers)。遇到问题时可查[常见报错](#diagnostics)、[复习自查清单](#checklist)和[官方资料](#references)。
+
+导览中的 Rust 代码块使用 2024 edition 与标准库。执行 `rustdoc --test --edition=2024 rust_basics/rust_course_guide.md` 可验证示例，标记为 `compile_fail` 的片段应当编译失败。
 
 <a id="project"></a>
 ## 1. 项目结构与 Cargo 命令
@@ -68,7 +55,7 @@ cargo test --offline --locked                        # 运行默认测试，包�
 cargo test --example 10_modules_and_tests --offline --locked
 ```
 
-`--offline` 让 Cargo 离线运行，`--locked` 要求依赖解析沿用当前锁定文件。全目标检查包含 arkworks 示例，依赖需先进入本机缓存。edition 指定语言规则，Rust 2024 edition 需要 Rust 1.85 或更新版本。
+`--offline` 让 Cargo 离线运行，`--locked` 要求依赖解析沿用当前锁定文件。全目标检查包含 arkworks 示例，依赖需先进入本机缓存。首次使用可联网运行 `cargo fetch --locked`。edition 指定语言规则，Rust 2024 edition 需要 Rust 1.85 或更新版本。
 
 `cargo check` 检查编译问题，要观察运行行为还需要执行程序。默认 `cargo test` 会编译示例，并执行配置了 `test = true` 的第 10 课测试。用 `--example 10_modules_and_tests` 可以专门运行该课的测试。
 
@@ -673,7 +660,7 @@ mod tests {
 }
 ```
 
-集成测试通常位于 `tests/`，通过库的公开 API 测试。当前项目只有默认 binary 与 examples；要让集成测试直接导入项目内可复用逻辑，通常先把逻辑放进 `src/lib.rs`。`cargo test` 不会自动执行任意 Markdown 文件里的代码块。
+集成测试位于 `tests/`。本项目的 [lessons.rs](../tests/lessons.rs) 检查导航和课程索引。用 `cargo test --test lessons -- --ignored` 还可以逐课核对预期输出。`cargo test` 不会自动执行任意 Markdown 文件里的代码块。
 
 ```sh
 cargo test --offline --locked

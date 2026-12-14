@@ -1,9 +1,10 @@
-// 第 3 课：函数
+// 第 03 课　函数
 // 运行：cargo run --example 03_functions
 // 前置：第 1 课的类型、作用域，以及第 2 课的 if 表达式。
 // 目标：能写出函数的参数和返回类型，并能判断哪里求值、哪里结束调用。
+// 先想：给 add_one 的末尾表达式加分号，为什么编译失败？
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // 矩形面积：12
 // 加一后的值：6
 // 块表达式结果：7
@@ -32,8 +33,8 @@ fn main() {
 
     // 3. 对照提前返回和正常返回
     // 先计算函数调用的返回值，再将它填到 {} 中打印。
-    println!("负数处理结果：{}", nonnegative_or_zero(-2));
-    println!("正数处理结果：{}", nonnegative_or_zero(8));
+    println!("负数处理结果：{}", clamp_to_zero(-2));
+    println!("正数处理结果：{}", clamp_to_zero(8));
 
     // 4. 观察只负责输出的函数
     let result: () = report_number(6);
@@ -58,10 +59,10 @@ fn rectangle_area(width: u32, height: u32) -> u32 {
 }
 
 fn add_one(value: i32) -> i32 {
-    value + 1 // 试着在此行末尾添加分号，会因返回类型变成 () 而编译失败。
+    value + 1 // 试着在此行末尾添加分号，函数体的值会变成 ()，与声明的 i32 不符。
 }
 
-fn nonnegative_or_zero(value: i32) -> i32 {
+fn clamp_to_zero(value: i32) -> i32 {
     if value < 0 {
         return 0; // return 结束当前这次调用，后面的 value 不再求值。
     }

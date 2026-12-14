@@ -1,12 +1,16 @@
-// 第 9 课：闭包与迭代器
+// 第 09 课　闭包与迭代器
 // 运行：cargo run --example 09_closures_and_iterators
-// 前置：第 4、5 课的借用与 Vec，第 7 课的 Option，第 8 课的 trait
-// 目标：用闭包表达筛选和转换规则，判断迭代何时执行、每项是什么类型
+// 前置：第 4、5 课的借用与 Vec，第 7 课的 Option，第 8 课的 trait。
+// 目标：用闭包表达筛选和转换规则，判断迭代何时执行、每项是什么类型。
+// 先想：若只创建 map 而没有调用 next 或 collect，会处理几项？
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // 闭包判断：20 分钟 = false，35 分钟 = true
 // 可变捕获：累计 30 分钟
 // 手动推进：Some(10)、Some(20)
+// 已创建迭代器
+// 处理达标课程：35 分钟
+// 处理达标课程：45 分钟
 // 增加休息时间：[40, 50]
 // 借用遍历后仍有 4 项
 // 逐项修改后：[11, 21, 36, 46]
@@ -23,12 +27,12 @@ fn main() {
         meets_minimum(35)
     );
 
-    // 闭包也可以可变借用外部变量。add 每次调用都会修改 total，绑定要写 mut。
+    // 闭包也可以可变借用外部变量。add_minutes 每次调用都会修改 total，绑定要写 mut。
     let mut total = 0;
-    let mut add = |minutes| total += minutes;
-    add(10);
-    add(20);
-    println!("可变捕获：累计 {total} 分钟"); // add 已经用完，可以直接读取 total
+    let mut add_minutes = |minutes| total += minutes;
+    add_minutes(10);
+    add_minutes(20);
+    println!("可变捕获：累计 {total} 分钟"); // add_minutes 已经用完，可以直接读取 total
 
     // 2. 迭代器记录读到了哪里。next 会更新读取位置，所以 cursor 要写 mut。
     // Iterator 的 next 返回 Option<Self::Item>。这里 Item 是 &i32，有元素时是 Some(&i32)。
@@ -43,12 +47,16 @@ fn main() {
     // filter 和 map 只准备处理步骤。collect 请求元素时，闭包才逐项执行。
     // iter 给出 &i32，copied 把每项复制成 i32。filter 临时借用当前项来做判断，
     // map 接收通过筛选的 i32。最后的 Vec<i32> 告诉 collect 把结果收集到哪里。
-    let with_breaks: Vec<i32> = durations
+    let pending = durations
         .iter()
         .copied()
         .filter(|minutes| meets_minimum(*minutes))
-        .map(|minutes| minutes + 5)
-        .collect();
+        .map(|minutes| {
+            println!("处理达标课程：{minutes} 分钟");
+            minutes + 5
+        });
+    println!("已创建迭代器");
+    let with_breaks: Vec<i32> = pending.collect();
     println!("增加休息时间：{with_breaks:?}");
     println!("借用遍历后仍有 {} 项", durations.len());
 
@@ -67,10 +75,8 @@ fn main() {
     // println!("{durations:?}");
     // 如果求和后还要用原集合，可以改用 durations.iter().sum::<i32>()。
 
-    // 易错点 2（可以运行）：取消下面三行注释，观察输出。定义 map 时不会打印 1、2、3。
-    // let pending = (1..=3).map(|n| { println!("处理中：{n}"); n * 2 });
-    // println!("已创建迭代器");
-    // println!("结果：{:?}", pending.collect::<Vec<_>>());
+    // 只想取首项时，用 let mut pending = ... 和 pending.next() 替换完整收集。
+    // 观察 map 打印了几次，再调用 next() 看它从哪里继续。
 }
 
 // 练习（先预测，再验证）：

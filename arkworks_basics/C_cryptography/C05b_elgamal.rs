@@ -1,7 +1,8 @@
 // 第 C05b 课　曲线 ElGamal 加解密
-// 在仓库根目录运行 cargo run --example C05b_elgamal
-// 前置知识是第 A10a 课的 G1 群运算和第 C05a 课的 Diffie–Hellman 共享点。
-// 学习目标是用临时标量遮蔽曲线明文点，并用接收方私钥恢复它，再与库实现对照。
+// 运行：cargo run --example C05b_elgamal
+// 前置：第 A10a 课的 G1 群运算和第 C05a 课的 Diffie–Hellman 共享点。
+// 目标：用临时标量遮蔽曲线明文点，并用接收方私钥恢复它，再与库实现对照。
+// 先想：使用错误私钥后得到 Ok，就能确认明文正确吗？
 //
 // 预期输出（不含 Cargo 提示）
 // 发送方和接收方算出相同的共享点：true

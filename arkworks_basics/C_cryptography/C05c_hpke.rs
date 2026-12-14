@@ -1,7 +1,8 @@
 // 第 C05c 课　公钥混合加密（HPKE）
-// 在仓库根目录运行 cargo run --example C05c_hpke
-// 前置知识是第 C02b 课的 HKDF、第 C03c 课的 AEAD 和第 C05a 课的 X25519。
-// 学习目标是用 HPKE 基础模式建立收发上下文，区分应用上下文 info 与每条消息的 AAD。
+// 运行：cargo run --example C05c_hpke
+// 前置：第 C02b 课的 HKDF、第 C03c 课的 AEAD 和第 C05a 课的 X25519。
+// 目标：用 HPKE 基础模式建立收发上下文，区分应用上下文 info 与每条消息的 AAD。
+// 先想：接收方从序号 0 开始，先打开第二条消息会怎样？
 //
 // 预期输出（不含 Cargo 提示）
 // 套件：DHKEM(X25519, HKDF-SHA256) / HKDF-SHA256 / ChaCha20-Poly1305
@@ -61,27 +62,13 @@ fn main() {
 
     // 4. 每次只改一个输入。每次都重建接收上下文，从同一个序号 0 开始核对。
     let (other_secret, _) = HybridKem::gen_keypair(&mut rng);
-    assert!(open_first_message(&other_secret, &encapped_bytes, info, aad, &ciphertext).is_err());
-    assert!(
-        open_first_message(
-            &receiver_secret,
-            &encapped_bytes,
-            info,
-            b"type=other",
-            &ciphertext,
-        )
-        .is_err()
-    );
-    assert!(
-        open_first_message(
-            &receiver_secret,
-            &encapped_bytes,
-            b"rust-arkworks:c05c:v2",
-            aad,
-            &ciphertext,
-        )
-        .is_err()
-    );
+    // 固定封装值和密文，把接收方的三个可变输入并排比较。
+    let open = |key, context: &[u8], header: &[u8]| {
+        open_first_message(key, &encapped_bytes, context, header, &ciphertext)
+    };
+    assert!(open(&other_secret, info, aad).is_err());
+    assert!(open(&receiver_secret, info, b"type=other").is_err());
+    assert!(open(&receiver_secret, b"rust-arkworks:c05c:v2", aad).is_err());
     println!("错误私钥、改动 AAD 或不同 info 均导致解密失败");
 }
 

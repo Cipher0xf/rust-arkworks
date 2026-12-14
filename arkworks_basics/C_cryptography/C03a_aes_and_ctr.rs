@@ -1,7 +1,8 @@
 // 第 C03a 课　分组密码（AES 与 CTR 模式）
-// 在仓库根目录运行 cargo run --example C03a_aes_and_ctr
-// 前置知识是第 A00 课的 Cargo 示例，以及 Rust 的字节数组、可变切片和异或。
-// 学习目标是用标准向量核对 AES-128 的单块输出，再观察 CTR 如何处理跨分组的消息。
+// 运行：cargo run --example C03a_aes_and_ctr
+// 前置：第 A00 课的 Cargo 示例，以及 Rust 的字节数组、可变切片和异或。
+// 目标：用标准向量核对 AES-128 的单块输出，再观察 CTR 如何处理跨分组的消息。
+// 先想：AES 的分组长为 16 字节，CTR 如何处理 20 字节的消息？
 //
 // 预期输出（不含 Cargo 提示）
 // AES-128 加密初始计数器 = ec8cdf7398607cb0f2d21675ea9ea1e4
@@ -9,11 +10,15 @@
 // 两个分组中的密文均等于明文与密钥流的异或
 // CTR 解密恢复明文：true
 
+#[path = "../shared/hex.rs"]
+mod hex;
+
 use aes::{
     Aes128,
     cipher::{BlockEncrypt, KeyInit, KeyIvInit, StreamCipher},
 };
 use ctr::Ctr128BE;
+use hex::to_hex;
 
 type Aes128Ctr = Ctr128BE<Aes128>;
 
@@ -77,10 +82,6 @@ fn main() {
     let recovered_plaintext = recovered == plaintext;
     assert!(recovered_plaintext);
     println!("CTR 解密恢复明文：{recovered_plaintext}");
-}
-
-fn to_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 // 练习（先预测，再运行核对）

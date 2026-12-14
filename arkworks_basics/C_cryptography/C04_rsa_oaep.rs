@@ -1,7 +1,8 @@
 // 第 C04 课　公钥加密（教科书 RSA 与 RSA-OAEP）
-// 在仓库根目录运行 cargo run --example C04_rsa_oaep
-// 前置知识是第 A01 课的模幂与模逆、第 A02a、A02b 课的素数与欧拉函数，以及第 C01a 课的 SHA-256。
-// 学习目标是用小整数推导 RSA 公私钥指数，再调用库接口处理带 OAEP 编码的字节消息。
+// 运行：cargo run --example C04_rsa_oaep
+// 前置：第 A01 课的模幂与模逆、第 A02a、A02b 课的素数与欧拉函数，以及第 C01a 课的 SHA-256。
+// 目标：用小整数推导 RSA 公私钥指数，再调用库接口处理带 OAEP 编码的字节消息。
+// 先想：同一把 2048 位 RSA 密钥能否用 OAEP 和 SHA-256 加密 191 字节？
 //
 // 预期输出（不含 Cargo 提示）
 // 教科书 RSA：n = 3233，φ(n) = 3120，e = 17，d = 2753
@@ -10,8 +11,7 @@
 // 更换私钥后，解密被拒绝
 // 2048 位 RSA-OAEP/SHA-256：190 字节可往返，191 字节被拒绝
 
-// 复用第 A01 课的平方–乘法。
-#[path = "../A_algebra/modular.rs"]
+#[path = "../shared/modular.rs"]
 mod modular;
 
 use modular::modular_pow;

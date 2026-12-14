@@ -1,9 +1,10 @@
-// 第 1 课：变量与类型
+// 第 01 课　变量与类型
 // 运行：cargo run --example 01_variables_and_types
-// 前置：本课是起点。运行后，程序从 fn main() 的大括号内开始执行。
+// 前置：从这里开始。程序从 main 函数的第一条语句开始执行。
 // 目标：能解释 let、mut 和 const 的用途，并能为单个值和一组值选择合适的类型。
+// 先想：离开内层作用域后，value 是 5 还是 50？
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // 不可变绑定：score = 80
 // 可变绑定：attempts = 2
 // 遮蔽：外层 value = 5
@@ -22,7 +23,7 @@ const MAX_POINTS: u32 = 100;
 
 fn main() {
     // 1. 绑定与修改
-    // let 给一个值起名字，这叫绑定。默认不可变，所以 score 不能再次赋值。
+    // let 给一个值起名字，这叫绑定。默认不可变，所以 初始化后的 score 不能再次赋值。
     // Rust 会根据写法和用法推断类型。这里没有其他约束，80 推断为 i32。
     let score = 80;
     // println! 输出一行文字。{score} 会在输出时替换成 score 的值。
@@ -97,7 +98,8 @@ fn main() {
     // let mixed = [1, true];
 
     // E. 运行时 panic。长度为 3 的数组只允许索引 0、1、2。
-    // let bad_index = numbers.len();
+    // black_box 让索引在运行时取值，避免编译器提前诊断固定的越界访问。
+    // let bad_index = std::hint::black_box(numbers.len());
     // println!("{}", numbers[bad_index]);
 }
 

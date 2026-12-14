@@ -1,9 +1,10 @@
-// 第 7 课：Option 与 Result
+// 第 07 课　Option 与 Result
 // 运行：cargo run --example 07_option_and_result
 // 前置：第 5 课的 get，以及第 6 课的 enum、match、if let 和方法。
 // 目标：看懂查询结果中的缺值，区分不同的失败原因，把错误交给调用者处理。
+// 先想：输入 "abc" 和 "101" 分别在哪一步被拒绝？
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // Option 有值：20
 // Option 缺值：索引 9 不存在
 // if let：首项 = 10
@@ -20,13 +21,10 @@ use std::num::{IntErrorKind, ParseIntError};
 const MAX_QUANTITY: u32 = 100;
 
 fn main() {
-    // 一、Option 和 Result 都是标准库里的枚举，可以像第 6 课的枚举一样用 match 处理。
-    // 查询可能找不到值，用 Option<T> 表示。T 是值的类型，有值是 Some(value)，缺值是 None。
-    // 数组和 Vec 的 get 都会返回 Option。
+    // 1. get 返回 Option<&i32>。用第 6 课的 match 分开处理找到和没找到两种情况。
     let values = [10, 20];
     for index in [1, 9] {
         match values.get(index) {
-            // get 返回 Option<&i32>，Some 中的引用指向原数组里的元素。
             Some(value) => println!("Option 有值：{value}"),
             None => println!("Option 缺值：索引 {index} 不存在"),
         }
@@ -39,15 +37,14 @@ fn main() {
 
     // 需要一个实际的数字继续计算时，可以按业务规则提供默认值。
     // Some(0) 表示找到了 0，None 表示没找到。使用默认值前，先确定这两种情况能否合并。
-    // get 返回 Option<&i32>，因此默认值也写成引用 &0。最前面的 * 读出整数。
-    let fallback = *values.get(9).unwrap_or(&0);
+    // copied 把 Option<&i32> 变成 Option<i32>，就能用整数 0 作默认值。
+    let fallback = values.get(9).copied().unwrap_or(0);
     println!("Option 默认值：{fallback}");
 
     // unwrap_or 的参数会在调用前求值。计算默认值开销较大时，可以交给 unwrap_or_else，
     // 它仅在需要默认值时调用传入的闭包。闭包的写法见第 9 课。
 
-    // 二、解析失败时需要说明原因，用 Result<T, E> 表示。Ok(value) 携带 T 类型的成功值，
-    // Err(error) 携带 E 类型的错误。下面观察成功、空输入、无效数字和超出上限四种情况。
+    // 2. Result<u32, QuantityError> 用 Ok 携带数量，用 Err 区分解析失败和数量超限。
     for input in ["12", "", "abc", "101"] {
         let label = if input.is_empty() { "\"\"" } else { input };
         match parse_quantity(input) {
@@ -56,9 +53,9 @@ fn main() {
         }
     }
 
-    // 三、由 main 负责报告错误，由 combined_quantity 负责计算和传播。
+    // 3. main 报告错误。sum_quantities 用 ? 把任一解析错误交还给 main。
     for (first, second) in [("7", "8"), ("7", "abc")] {
-        match combined_quantity(first, second) {
+        match sum_quantities(first, second) {
             Ok(total) => println!("? 计算 {first} + {second}：{total}"),
             Err(error) => println!("? 传播 {first} + {second}：{}", error.message()),
         }
@@ -120,8 +117,8 @@ fn parse_quantity(text: &str) -> Result<u32, QuantityError> {
     Ok(quantity)
 }
 
-fn combined_quantity(first: &str, second: &str) -> Result<u32, QuantityError> {
-    // 在本例中，parse_quantity 和 combined_quantity 的错误类型相同。第一行可展开为：
+fn sum_quantities(first: &str, second: &str) -> Result<u32, QuantityError> {
+    // 在本例中，parse_quantity 和 sum_quantities 的错误类型相同。第一行可展开为：
     // let first_value = match parse_quantity(first) {
     //     Ok(value) => value,
     //     Err(error) => return Err(error),
@@ -129,7 +126,7 @@ fn combined_quantity(first: &str, second: &str) -> Result<u32, QuantityError> {
     let first_value = parse_quantity(first)?;
     let second_value = parse_quantity(second)?;
 
-    // 任一解析失败时，本次 combined_quantity 会立即返回 Err，后续计算会跳过。
+    // 任一解析失败时，本次 sum_quantities 会立即返回 Err，后续计算会跳过。
     // 两个数量各自最多为 100，相加最多为 200。
     Ok(first_value + second_value)
 }

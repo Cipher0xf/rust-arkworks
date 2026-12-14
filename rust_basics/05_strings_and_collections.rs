@@ -1,14 +1,16 @@
-// 第 5 课：字符串与集合
+// 第 05 课　字符串与集合
 // 运行：cargo run --example 05_strings_and_collections
 // 前置：第 4 课的所有权与借用，第 2 课的 for 循环。
-// 目标：区分拥有的数据与借用的切片，按字节边界截取文本，并查询 Vec 和 HashMap。
+// 目标：区分 String 和 &str，按 UTF-8 字符边界切片，用 get 查询 Vec 和 HashMap。
+// 先想：“你好a”的 0..1 和 0..3 都在长度范围内，为什么只有一个能取到文本？
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // 借用视图：Rust
 // 可增长字符串：Rust 基础!
 // UTF-8：字节数 = 7, Unicode 标量数 = 3
 // 合法切片：你好
 // 字节范围 0..1：None
+// 字节范围 0..3：Some("你")
 // Vec：values = [10, 25, 30, 40], len = 4
 // Vec 查询：索引 1 = Some(25), 索引 9 = None
 // Vec 遍历求和：105
@@ -43,6 +45,7 @@ fn main() {
     println!("合法切片：{greeting}");
     // 0..1 的末端切进了“你”的中间。get 会返回 None，表示取不到。
     println!("字节范围 0..1：{:?}", unicode.get(0..1));
+    println!("字节范围 0..3：{:?}", unicode.get(0..3));
 
     // 3. Vec 像一个可以增长的数组。Vec<i32> 表示每个元素都是 i32。
     let mut values: Vec<i32> = vec![10, 20, 30];
@@ -66,8 +69,8 @@ fn main() {
     let mut scores: HashMap<&str, i32> = HashMap::new();
     scores.insert("Rust", 90);
     scores.insert("Go", 88);
-    scores.insert("Rust", 95); // 已有同名键，更新分数，键的数量仍为 2。
-    // insert 也会返回旧值。这一次返回 Some(90)，第一次插入时则返回 None。
+    let previous = scores.insert("Rust", 95); // 更新已有的键，返回旧分数。
+    assert_eq!(previous, Some(90));
 
     // get 只借用值。HashMap 的遍历没有固定顺序，这里按键分别查询。
     println!(

@@ -1,7 +1,8 @@
 // 第 C01b 课　默克尔树哈希与包含证明
-// 在仓库根目录运行 cargo run --example C01b_merkle_tree
-// 前置知识是第 C01a 课的 SHA-256 摘要和分段输入。
-// 学习目标是按 RFC 9162 构造树根和包含证明，再用可信的树根和树大小独立验证。
+// 运行：cargo run --example C01b_merkle_tree
+// 前置：第 C01a 课的 SHA-256 摘要和分段输入。
+// 目标：按 RFC 9162 构造树根和包含证明，再用可信的树根和树大小独立验证。
+// 先想：叶子 C 在三叶树和四叶树中的证明长度为什么不同？
 // 参考 RFC 9162 §2.1。https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1
 //
 // 预期输出（不含 Cargo 提示）
@@ -11,6 +12,10 @@
 // 三叶树根 = 961d2e2be20f538ffdf56962a86d1bd165498f222684ee4c5e02c1e9f852adc5
 // 三叶树中叶子 C 的证明包含 1 个兄弟摘要，验证通过
 
+#[path = "../shared/hex.rs"]
+mod hex;
+
+use hex::to_hex;
 use sha2::{Digest, Sha256};
 
 type Hash = [u8; 32];
@@ -46,28 +51,19 @@ fn main() {
     println!("叶子 C 的证明包含 {} 个兄弟摘要，验证通过", proof.len());
 
     // 2. 保持原来的可信树根，分别改动叶子内容、叶子位置和兄弟摘要。
-    assert!(!verify_inclusion(
-        b"X", leaf_index, tree_size, &proof, &root
-    ));
-    assert!(!verify_inclusion(leaf, 3, tree_size, &proof, &root));
-    assert!(!verify_inclusion(leaf, tree_size, tree_size, &proof, &root));
+    let accepts =
+        |data: &[u8], index, path: &[Hash]| verify_inclusion(data, index, tree_size, path, &root);
+    assert!(!accepts(b"X", leaf_index, &proof));
+    assert!(!accepts(leaf, 3, &proof));
+    assert!(!accepts(leaf, tree_size, &proof));
+
     let mut altered = proof.clone();
     altered[0][0] ^= 1;
-    assert!(!verify_inclusion(
-        leaf, leaf_index, tree_size, &altered, &root
-    ));
-    assert!(!verify_inclusion(
-        leaf,
-        leaf_index,
-        tree_size,
-        &proof[..1],
-        &root
-    ));
+    assert!(!accepts(leaf, leaf_index, &altered));
+    assert!(!accepts(leaf, leaf_index, &proof[..1]));
     let mut extended = proof;
     extended.push(hash_leaf(b"E"));
-    assert!(!verify_inclusion(
-        leaf, leaf_index, tree_size, &extended, &root
-    ));
+    assert!(!accepts(leaf, leaf_index, &extended));
     println!("篡改叶子、索引或证明，验证均失败");
 
     // 3. 三个叶子按 2 + 1 分组。C 自成右子树，证明只携带 (A, B) 的子树根。
@@ -93,6 +89,10 @@ fn main() {
         proof.len()
     );
 
+    check_small_trees(leaf);
+}
+
+fn check_small_trees(leaf: &[u8]) {
     // 4. 一叶树的根就是叶子摘要，证明为空。空树没有可供验证的叶子。
     let single = [leaf];
     let single_root = merkle_root(&single);
@@ -130,7 +130,7 @@ fn hash_node(left: &Hash, right: &Hash) -> Hash {
     hasher.finalize().into()
 }
 
-fn split_point(tree_size: usize) -> usize {
+fn left_subtree_size(tree_size: usize) -> usize {
     // tree_size 大于 1。找严格小于 tree_size 的最大 2 的整数次幂。
     1 << (tree_size - 1).ilog2()
 }
@@ -140,7 +140,7 @@ fn merkle_root(leaves: &[&[u8]]) -> Hash {
         [] => Sha256::digest([]).into(),
         [leaf] => hash_leaf(leaf),
         _ => {
-            let (left, right) = leaves.split_at(split_point(leaves.len()));
+            let (left, right) = leaves.split_at(left_subtree_size(leaves.len()));
             hash_node(&merkle_root(left), &merkle_root(right))
         }
     }
@@ -154,7 +154,7 @@ fn inclusion_proof(leaves: &[&[u8]], leaf_index: usize) -> Option<Vec<Hash>> {
         return Some(Vec::new());
     }
 
-    let (left, right) = leaves.split_at(split_point(leaves.len()));
+    let (left, right) = leaves.split_at(left_subtree_size(leaves.len()));
     let (subtree, index, sibling) = if leaf_index < left.len() {
         (left, leaf_index, right)
     } else {
@@ -193,7 +193,7 @@ fn root_from_proof(
     // 从根按树大小和索引找子树方向。证明的最后一项就是紧邻本层的兄弟摘要。
     // 缺项会返回 None。递归返回时再按左右顺序组合，直至重算出整棵树的根。
     let (sibling, rest) = proof.split_last()?;
-    let split = split_point(tree_size);
+    let split = left_subtree_size(tree_size);
     if leaf_index < split {
         let left = root_from_proof(leaf_hash, leaf_index, split, rest)?;
         Some(hash_node(&left, sibling))
@@ -201,10 +201,6 @@ fn root_from_proof(
         let right = root_from_proof(leaf_hash, leaf_index - split, tree_size - split, rest)?;
         Some(hash_node(sibling, &right))
     }
-}
-
-fn to_hex(hash: &Hash) -> String {
-    hash.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 // 练习（先画树，再运行核对）

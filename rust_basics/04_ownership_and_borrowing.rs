@@ -1,9 +1,10 @@
-// 第 4 课：所有权与借用
+// 第 04 课　所有权与借用
 // 运行：cargo run --example 04_ownership_and_borrowing
 // 前置：第 1～3 课的变量、作用域与函数参数。
 // 目标：判断赋值和传参会复制、移动还是借用，解释数据什么时候会被清理。
+// 先想：把 String 传给函数后，哪种参数写法允许调用者继续使用它？
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // 复制：original = 10, copied = 10
 // 移动后的所有者：Rust
 // 独立副本：原值 = Rust!, 副本 = Rust
@@ -38,17 +39,17 @@ fn main() {
 
     let message = String::from("交给函数");
     consume_text(message); // 按值传递 String 像赋值一样移动所有权。
-    // message 已移动。println! 格式化变量时会借用它，所以上面打印过的 owner 仍可用。
+    // 对照上面的 println!。格式化只借用了 owner，consume_text 则接管了 message。
 
     // 2. 只读时共享借用，需要修改时可变借用。
     // &owner 借出 &String。对这份文本，可以同时有多个共享借用。
-    let r1 = &owner;
-    let r2 = &owner;
-    println!("共享借用：{r1} / {r2}");
+    let first_view = &owner;
+    let second_view = &owner;
+    println!("共享借用：{first_view} / {second_view}");
     show_text(&owner); // 这里 &String 可以转为借用文本的 &str，第 5 课会详解。
     println!("借用后仍拥有：{owner}");
 
-    // r1、r2 后面没有再使用。现在可以独占地借用 owner，追加一段文字。
+    // 两份共享引用都用完了。现在可以独占地借用 owner，追加一段文字。
     // 若共享借用或另一份可变借用仍有效，就不能同时对同一部分数据发起可变借用。
     append_note(&mut owner);
     println!("可变借用：{owner}");

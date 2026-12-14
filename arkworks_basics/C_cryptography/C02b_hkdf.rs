@@ -1,13 +1,19 @@
 // 第 C02b 课　密钥派生（HKDF）
-// 在仓库根目录运行 cargo run --example C02b_hkdf
-// 前置知识是第 C02a 课的 HMAC-SHA-256，以及 Rust 的切片和 Result。
-// 学习目标是区分 Extract 和 Expand，用测试向量核对两步的输出，再用 info 区分密钥用途。
+// 运行：cargo run --example C02b_hkdf
+// 前置：第 C02a 课的 HMAC-SHA-256，以及 Rust 的切片和 Result。
+// 目标：区分 Extract 和 Expand，用测试向量核对两步的输出，再用 info 区分密钥用途。
+// 先想：固定 PRK 和 info，扩展出更长的密钥时原来的前缀会变吗？
 //
 // 预期输出（不含 Cargo 提示）
 // Extract（PRK）= 077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5
 // Expand（OKM）= 3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865
+// 32 字节输出等于 42 字节输出的前缀：true
 // 加密密钥与认证密钥不同：true
 
+#[path = "../shared/hex.rs"]
+mod hex;
+
+use hex::to_hex;
 use hkdf::Hkdf;
 use sha2::Sha256;
 
@@ -45,7 +51,9 @@ fn main() {
     let mut prefix = [0_u8; 32];
     hkdf.expand(&info, &mut prefix)
         .expect("32 字节在输出长度范围内");
-    assert_eq!(prefix, okm[..prefix.len()]);
+    let same_prefix = prefix == okm[..prefix.len()];
+    assert!(same_prefix);
+    println!("32 字节输出等于 42 字节输出的前缀：{same_prefix}");
 
     // 3. 复用上一步的 HKDF 对象，所以 IKM、salt 和 PRK 都相同。
     // 两次扩展请求同样的长度，用公开的 info 标签绑定协议版本和密钥用途。
@@ -58,10 +66,6 @@ fn main() {
     let different_keys = encryption_key != authentication_key;
     assert!(different_keys);
     println!("加密密钥与认证密钥不同：{different_keys}");
-}
-
-fn to_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 // 练习（先预测，再运行核对）

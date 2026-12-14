@@ -1,7 +1,8 @@
 // 第 C03c 课　认证加密（AES-GCM 与 ChaCha20-Poly1305）
-// 在仓库根目录运行 cargo run --example C03c_aead
-// 前置知识是第 C03a 课的 AES-CTR、第 C03b 课的 ChaCha20，以及 Rust 的 Result。
-// 学习目标是区分密钥、nonce、关联数据和认证标签，并检查密文、标签或 AAD 被改动时的结果。
+// 运行：cargo run --example C03c_aead
+// 前置：第 C03a 课的 AES-CTR、第 C03b 课的 ChaCha20，以及 Rust 的 Result。
+// 目标：分别改动密文、标签、关联数据（AAD）和 nonce，观察两种 AEAD 的解密结果。
+// 先想：AAD 没有加密，为什么只改 AAD 也会导致解密失败？
 //
 // 预期输出（不含 Cargo 提示）
 // AES-128-GCM 认证标签 = f07c2528eea2fca1211f905e1b6a881b
@@ -9,13 +10,24 @@
 // 两种 AEAD 均符合测试向量，并恢复原明文
 // 分别改动密文、标签、AAD 或 nonce，两种 AEAD 均拒绝
 
+#[path = "../shared/hex.rs"]
+mod hex;
+
 use aes_gcm::{
     Aes128Gcm,
     aead::{Aead, KeyInit, Nonce, Payload},
 };
 use chacha20poly1305::ChaCha20Poly1305;
+use hex::to_hex;
 
 fn main() {
+    check_aes_gcm();
+    check_chacha20_poly1305();
+    println!("两种 AEAD 均符合测试向量，并恢复原明文");
+    println!("分别改动密文、标签、AAD 或 nonce，两种 AEAD 均拒绝");
+}
+
+fn check_aes_gcm() {
     // 1. AES-128-GCM 使用 16 字节密钥。以下输入来自 NIST 的 GCM-AES128 示例 5。
     // https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/AES_GCM.pdf#page=7
     let aes_key = [
@@ -50,7 +62,9 @@ fn main() {
         ),
     );
     println!("AES-128-GCM 认证标签 = {aes_tag}");
+}
 
+fn check_chacha20_poly1305() {
     // 2. ChaCha20-Poly1305 使用 32 字节密钥。以下输入来自 RFC 8439 §2.8.2。
     // https://www.rfc-editor.org/rfc/rfc8439.html#section-2.8.2
     let chacha_key: [u8; 32] = std::array::from_fn(|index| 0x80 + index as u8);
@@ -81,8 +95,6 @@ fn main() {
         ),
     );
     println!("ChaCha20-Poly1305 认证标签 = {chacha_tag}");
-    println!("两种 AEAD 均符合测试向量，并恢复原明文");
-    println!("分别改动密文、标签、AAD 或 nonce，两种 AEAD 均拒绝");
 }
 
 fn check_aead_vector<C: Aead>(
@@ -113,61 +125,34 @@ fn check_aead_vector<C: Aead>(
 
     // 4. 两组向量都含有密文与 AAD。每次只改一个解密输入，其余输入取原值。
     // 认证失败时，decrypt 返回 Err。
-    let mut changed_ciphertext = sealed.clone();
-    changed_ciphertext[0] ^= 1;
-    assert!(
+    let fails = |iv: &Nonce<C>, bytes: &[u8], header: &[u8]| {
         cipher
             .decrypt(
-                nonce,
+                iv,
                 Payload {
-                    msg: &changed_ciphertext,
-                    aad
-                }
+                    msg: bytes,
+                    aad: header,
+                },
             )
             .is_err()
-    );
+    };
+    let mut changed_ciphertext = sealed.clone();
+    changed_ciphertext[0] ^= 1;
+    assert!(fails(nonce, &changed_ciphertext, aad));
 
     let mut changed_tag = sealed.clone();
     changed_tag[tag_start] ^= 1;
-    assert!(
-        cipher
-            .decrypt(
-                nonce,
-                Payload {
-                    msg: &changed_tag,
-                    aad
-                }
-            )
-            .is_err()
-    );
+    assert!(fails(nonce, &changed_tag, aad));
 
     let mut changed_aad = aad.to_vec();
     changed_aad[0] ^= 1;
-    assert!(
-        cipher
-            .decrypt(
-                nonce,
-                Payload {
-                    msg: &sealed,
-                    aad: &changed_aad
-                }
-            )
-            .is_err()
-    );
+    assert!(fails(nonce, &sealed, &changed_aad));
 
     let mut changed_nonce = nonce.clone();
     changed_nonce[0] ^= 1;
-    assert!(
-        cipher
-            .decrypt(&changed_nonce, Payload { msg: &sealed, aad })
-            .is_err()
-    );
+    assert!(fails(&changed_nonce, &sealed, aad));
 
     to_hex(&sealed[tag_start..])
-}
-
-fn to_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 // 练习（先预测，再运行核对）

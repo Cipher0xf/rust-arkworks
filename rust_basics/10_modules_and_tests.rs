@@ -1,13 +1,14 @@
-// 第 10 课：模块与测试
+// 第 10 课　模块与测试
 // 运行：cargo run --example 10_modules_and_tests
-// 前置：第 2、3、6 课的分支、函数与 match
-// 目标：用模块组织一条规则，区分调用入口和内部细节，用测试检查边界
+// 前置：第 2、3、6 课的分支、函数与 match。
+// 目标：用模块组织一条规则，区分调用入口和内部细节，用测试检查边界。
+// 先想：29 和 30 分钟分别属于哪一类？哪条测试检查这条分界？
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // 0 分钟：未计时
 // 15 分钟：短课
 // 30 分钟：长课
-//
+
 // 运行本课测试：cargo test --example 10_modules_and_tests
 // 测试工具会单独报告结果，正常时显示 2 passed。
 
@@ -68,11 +69,11 @@ fn main() {
     // 模块外应调用公开的 duration_label，只有确实需要开放的项目才加 pub。
 }
 
-// cargo run 运行 main。cargo test --example 10_modules_and_tests 只运行本课的测试。
+// cargo run --example 10_modules_and_tests 运行本课的 main。cargo test --example 10_modules_and_tests 只运行本课的测试。
 // Cargo.toml 为本课配置了 test = true，因此也可以用 cargo test 一起运行这些测试。
 //
 // 模块还可以拆到文件。若把 study 的内容移到同级的 study.rs，可在本文件写 mod study;。
-// 集成测试通常放在 tests/，从外部调用库的公开接口。可对照手册第 14 节进一步学习。
+// 集成测试通常放在 tests/，从外部调用库的公开接口。可对照 Rust 导览第 14 节进一步学习。
 //
 // 练习（每次修改一项，先写预期再验证）：
 // 1. 去掉 use，改在 main 中写 study::duration_label(minutes)，检查输出。

@@ -1,9 +1,10 @@
-// 第 8 课：泛型与 trait
+// 第 08 课　泛型与 trait
 // 运行：cargo run --example 08_generics_and_traits
 // 前置：第 3 课的函数、第 4 课的借用、第 6 课的 struct 和 impl、第 7 课的类型参数写法。
 // 目标：用类型参数复用定义，用 trait 表达共同能力，并说明函数对参数类型的要求。
+// 先想：Lesson 和 Note 都实现了 Summary，打印的前缀为什么不同？
 //
-// 预期输出（不含 Cargo 提示）：
+// 预期输出（不含 Cargo 提示）
 // 泛型函数：8 / Rust
 // 整数配对：3 / 5
 // 文本配对：泛型 / trait
@@ -13,21 +14,21 @@
 // 约束保证比较：true / false
 
 fn main() {
-    // 一、从第 7 课用过的 Option<T> 出发，定义带类型参数 T 的函数。
+    // 1. 从第 7 课用过的 Option<T> 出发，定义带类型参数 T 的函数。
     // 两次调用独立推断 T。第一次用 i32，第二次用 String。
     let number = identity(8);
     let text = identity(String::from("Rust"));
     println!("泛型函数：{number} / {text}");
     // 想明确指定类型时可写 identity::<i32>(8)，和 parse::<u32>() 的写法一样。
 
-    // 二、结构体也能使用类型参数。Pair<i32> 和 Pair<String> 共用 Pair<T> 的定义。
+    // 2. 结构体也能使用类型参数。Pair<i32> 和 Pair<String> 共用 Pair<T> 的定义。
     let numbers = Pair::new(3, 5); // 根据两个实参推断为 Pair<i32>。
     println!("整数配对：{} / {}", numbers.first(), numbers.second());
 
     let words: Pair<String> = Pair::new(String::from("泛型"), String::from("trait"));
     println!("文本配对：{} / {}", words.first(), words.second());
 
-    // 三、Lesson 和 Note 结构相似，也显式实现了同一个 trait，所以可交给同一个函数。
+    // 3. Lesson 和 Note 结构相似，也显式实现了同一个 trait，所以可交给同一个函数。
     let lesson = Lesson {
         title: String::from("泛型"),
     };
@@ -38,12 +39,12 @@ fn main() {
     print_summary(&note); // Note 使用自己的摘要。
     println!("调用后仍可读取：{} / {}", lesson.title, note.title);
 
-    // 四、想在泛型函数中用 ==，就用 PartialEq 告诉编译器，传进来的值能比较是否相等。
-    // same 的两次调用分别比较整数和字符串。两个实参都只需借用。
+    // 4. 想在泛型函数中用 ==，就用 PartialEq 告诉编译器，传进来的值能比较是否相等。
+    // are_equal 的两次调用分别比较整数和字符串。两个实参都只需借用。
     println!(
         "约束保证比较：{} / {}",
-        same(&3, &3),
-        same(words.first(), words.second())
+        are_equal(&3, &3),
+        are_equal(words.first(), words.second())
     );
 
     // 易错点。每次只启用一组反例，观察后恢复注释。
@@ -62,7 +63,7 @@ fn main() {
     // 在 impl 中补上 fn title(&self) -> &str { "待补标题" }，可以继续使用默认的 summary。
     //
     // 4. 编译失败：无约束的 T 没有保证支持 ==。
-    // fn same_without_bound<T>(left: &T, right: &T) -> bool {
+    // fn are_equal_without_bound<T>(left: &T, right: &T) -> bool {
     //     left == right
     // }
     // 即使只想用整数来调用它，也要在定义处声明 T: PartialEq。
@@ -143,14 +144,14 @@ where
 }
 
 // PartialEq 是标准库提供的 trait，表达用 == 和 != 比较两个值的能力。
-fn same<T: PartialEq>(left: &T, right: &T) -> bool {
+fn are_equal<T: PartialEq>(left: &T, right: &T) -> bool {
     left == right
 }
 
 // 练习。先预测，再改动一处并运行核对。
 // 1. 用 identity('学') 传入 char，再创建一个 Pair<char> 并输出两个元素。
 // 2. 删掉 Note 的 summary 方法，保留 title。预测调用 print_summary(&note) 的输出。
-// 3. 尝试 same(&lesson, &lesson)，观察为什么编译器拒绝。给 Lesson 加上
+// 3. 尝试 are_equal(&lesson, &lesson)，观察为什么编译器拒绝。给 Lesson 加上
 //    #[derive(PartialEq)]，确认编译器可根据字段生成 PartialEq 实现。
 //
 // 下一课：泛型函数通过约束接收有共同能力的类型。第 9 课会看到如何用闭包指定逐项操作，

@@ -1,63 +1,59 @@
-# Rust 与密码学库学习
+# Rust、代数、密码学与零知识证明实践
 
-`rust_basics/` 提供十个只用标准库的 Rust 基础示例。示例入口和学习顺序见 [Rust 基础课程导览](rust_basics/rust_course_guide.md)，复习语法和概念可查阅 [Rust 基础笔记](rust_basics/rust_notes.pdf)。
+用 59 个独立示例学习 Rust 和密码学库。每节课从一个可以预测的问题开始，运行后用输出、断言或测试检查答案。
 
-`arkworks_basics/A_algebra/` 有 16 个可运行的基础与代数示例，从整数数论、有限域和多项式讲到椭圆曲线、配对和序列化。库接口的导入、调用与适用条件见 [A 组 API 速查](arkworks_basics/algebra_api_notes.pdf)。A、C、Z 三组的学习顺序与前置知识见 [arkworks 课程导览](arkworks_basics/arkworks_course_guide.md)。C 组有 15 个可运行示例，涵盖哈希、消息认证、密钥派生、加密、密钥协商和数字签名。[C 组密码学课程](arkworks_basics/arkworks_course_guide.md#c-常用密码学算法) · [C 组 API 速查](arkworks_basics/cryptography_api_notes.pdf)
+| 课程 | 内容 | 在线阅读 | 离线笔记 |
+| --- | --- | --- | --- |
+| Rust 基础 · 10 课 | 从变量和所有权到泛型、迭代器与测试 | [课程索引与语法手册](rust_basics/rust_course_guide.md) | [Rust 基础手册](rust_basics/rust_notes.pdf) |
+| A 组 · 20 课 | 从整数模运算到有限域、多项式、曲线与配对 | [代数导览](arkworks_basics/arkworks_course_guide.md#a-基础与代数工具) | [代数 API 速查](arkworks_basics/algebra_api_notes.pdf) |
+| C 组 · 15 课 | 哈希、认证、加密、密钥协商与签名 | [密码学导览](arkworks_basics/arkworks_course_guide.md#c-常用密码学算法) | [密码学 API 速查](arkworks_basics/cryptography_api_notes.pdf) |
+| Z 组 · 14 课 | 承诺、Schnorr、Fiat–Shamir、R1CS、Groth16、KZG、PLONK 与 Sum-check | [零知识证明导览](arkworks_basics/arkworks_course_guide.md#z-常用零知识证明协议) | [源码注释与练习](arkworks_basics/Z_zero_knowledge/) |
+
+Z 组五个单元（Z00～Z13）均可运行。用 `cargo run -- z` 查看全部课号和命令。
 
 ## 快速开始
 
-在仓库根目录打开终端。项目使用 Rust 2024 edition，最低需要 Rust 1.85。可以用 `rustc --version` 确认工具链版本。
+在仓库根目录打开终端。项目使用 Rust 2024 edition，最低版本为 1.85。首次运行示例时 Cargo 可能需要联网下载依赖。若要离线学习，先联网执行 `cargo fetch --locked`。
 
 ```sh
-cargo run
+rustc --version
+cargo run --quiet -- 01
 cargo run --quiet --example 01_variables_and_types
-cargo run --quiet --example A00_arkworks_setup
 ```
 
-`cargo run` 显示学习导航，后两条命令分别运行 Rust 基础第 01 课和 arkworks 第 A00 课。`--quiet` 隐藏常规构建提示，方便核对文件开头的预期输出。运行其他课时，把 `--example` 后的名称换成相应文件名去掉 `.rs` 的部分。
+第二条命令读出课前问题，第三条运行演示。修改内层的 `value`，再运行一次，检查离开作用域后外层的值是否改变。
+
+| 想做什么 | 在仓库根目录执行 |
+| --- | --- |
+| 查看全部课号和运行命令 | `cargo run` |
+| 只看一组 | `cargo run -- rust`、`cargo run -- a`、`cargo run -- c` 或 `cargo run -- z` |
+| 按完整课号查看源码路径、前置知识和思考题 | `cargo run -- A04b` |
+| 运行单课 | `cargo run --quiet --example A04b_linear_systems` |
+| 检查编译反例，读完诊断后恢复注释 | `cargo check --example 04_ownership_and_borrowing` |
+| 运行第 10 课的边界测试 | `cargo test --example 10_modules_and_tests` |
 
 ## 学习路线
 
-| 阶段 | 课程 | 学完后试着回答 |
-| --- | --- | --- |
-| 语法 | 01 [变量与类型](rust_basics/01_variables_and_types.rs) | 给变量重新赋值和再写一次 `let` 有什么区别？ |
-| 语法 | 02 [控制流](rust_basics/02_control_flow.rs) | `break`、`continue` 各会让程序走到哪里？ |
-| 语法 | 03 [函数](rust_basics/03_functions.rs) | 为什么末尾多一个分号，块的值可能变成 `()`？ |
-| 数据 | 04 [所有权与借用](rust_basics/04_ownership_and_borrowing.rs) | 传参时谁取得所有权？引用什么时候会妨碍修改？ |
-| 数据 | 05 [字符串与集合](rust_basics/05_strings_and_collections.rs) | 字符串为什么按字节切片？查询不到元素时会得到什么？ |
-| 建模 | 06 [结构体、枚举与模式匹配](rust_basics/06_struct_enum_match.rs) | 怎样用枚举表示几种状态，又怎样只借用其中的数据？ |
-| 建模 | 07 [Option 与 Result](rust_basics/07_option_and_result.rs) | 缺值和失败分别怎么表示？`?` 会从哪里提前返回？ |
-| 复用 | 08 [泛型与 trait](rust_basics/08_generics_and_traits.rs) | 什么操作需要在泛型函数的签名里声明 trait 约束？ |
-| 复用 | 09 [闭包与迭代器](rust_basics/09_closures_and_iterators.rs) | `iter`、`iter_mut`、`into_iter` 分别交出什么？筛选何时执行？ |
-| 项目实践 | 10 [模块与测试](rust_basics/10_modules_and_tests.rs) | 怎样只公开一个调用入口？怎样用测试验证规则的边界？ |
+1. **Rust 基础**　01～03 练习读懂表达式，04～05 跟踪所有权与借用，06～07 表达状态和错误，08～10 用泛型、迭代器和测试组织代码。导览按课号链接到手册对应小节。
+2. **代数**　从 `A00` 开始。先手算小例子，再比较手写实现和库调用。注意区分整数、域元素、曲线点，以及系数表和求值表。
+3. **密码学**　从 `C01a` 开始。核对公开向量后，每次只改一个输入，记录是解析失败、验证失败，还是运算成功却得到不同结果。
+4. **零知识证明**　先运行 `cargo run --example Z00_statement_and_witness`，区分见证与公开输入。读到 Z04、Z05 时，分别标出谁知道见证、谁生成挑战、验证者最后检查什么。Z06～Z08 回到 `x² = y`，从手写约束走到 Groth16，观察验证者怎样在看不到 `x` 的情况下验证证明。Z09～Z12 从多项式求值证明走到 PLONK。最后在 Z13 用两轮 Sum-check 核对 A09 的布尔点求和。
 
-先通过前 3 课读懂代码，再用第 4、5 课弄清值如何在函数和集合间传递。第 5 课见到的 `Some` 和 `None`，可以在第 6、7 课用模式匹配处理。第 8、9 课把 trait 和借用用到迭代中，第 10 课用模块和测试整理之前学过的规则。
+课首的预期输出对应未修改的示例。做练习时先写下新预期，再同步调整有关断言。公开测试密钥、小参数和手写算法都用于教学，不要直接用于实际业务。
 
-## 每课怎么学
+## 目录与检查
 
-1. 看文件顶部的前置知识和目标，读到函数调用时顺着函数体走一遍。
-2. 预测输出，再运行示例并和文件顶部的结果对照。
-3. 挑一组反例按注释说明启用，观察结果后恢复。
-4. 每次做一道练习，先写下你预期会变的输出或测试结果，再运行验证。
-
-| 观察结果 | 如何验证 |
-| --- | --- |
-| 编译错误 | 启用反例后执行 `cargo check --example <名称> --offline --locked`，先读第一条主要诊断 |
-| 运行时 panic | 用 `cargo run --example <名称>` 执行到出错位置 |
-| `None` 或 `Err(...)` | 第 7 课通过匹配处理这两种返回值 |
-| 测试断言失败 | 用 `cargo test --example 10_modules_and_tests` 运行断言并比较预期值和实际值 |
-
-命令中的 `<名称>` 是占位符。比如第 4 课的编译检查可以写成 `cargo check --example 04_ownership_and_borrowing --offline --locked`。
-
-## 项目结构和检查命令
-
-`src/main.rs` 是学习导航。每节课有自己的 `main`，由 `Cargo.toml` 中的 `[[example]]` 注册为独立目标。新增课程时，在对应主题目录创建源文件，并为它添加唯一的 example 名称和文件路径。arkworks 示例使用 `Cargo.toml` 的开发依赖。
+`rust_basics/` 存放 Rust 课程。`arkworks_basics/` 下的 `A_algebra/`、`C_cryptography/` 和 `Z_zero_knowledge/` 分别存放代数、密码学和零知识证明课程，`shared/` 存放跨课复用的实现。每个示例都由根目录的 [Cargo.toml](Cargo.toml) 显式注册。Rust 基础课源码只使用标准库，整个包的示例共用开发依赖。
 
 ```sh
 cargo fmt --all -- --check
-cargo check --all-targets --offline --locked
-cargo test --example 10_modules_and_tests --offline --locked
+cargo check --all-targets --locked
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
 rustdoc --test --edition=2024 rust_basics/rust_course_guide.md
+cargo test --locked --test lessons -- --ignored
 ```
 
-这些命令分别检查格式、编译全部目标、运行 Rust 基础第 10 课的单元测试、验证课程导览中的 Rust 代码块。第 10 课也参与默认的 `cargo test`。要自动调整格式，可以运行 `cargo fmt --all`。首次运行或检查 arkworks 示例时，Cargo 需要取得锁文件中的依赖。可联网执行 `cargo fetch --locked`，缓存齐全后再使用 `--offline`。
+默认测试核对导航与导览，并运行第 10 课的单元测试。`rustdoc` 检查 Rust 导览中的代码块，包括预期编译失败的反例。最后一条命令会逐课运行全部示例并核对标准输出，含 RSA 密钥生成，耗时较长。做完练习并恢复示例后再运行这项检查。
+
+新增课程时沿用课号和文件名规则，在课首写明运行命令、前置知识、目标和思考题，预期输出单独成段。更新对应导览与 Cargo 目标后，[导航](src/main.rs)会读取新课的标题。
