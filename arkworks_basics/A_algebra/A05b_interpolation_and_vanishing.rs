@@ -1,7 +1,8 @@
 // 第 A05b 课　插值与消失多项式
-// 在仓库根目录运行 cargo run --example A05b_interpolation_and_vanishing
-// 前置知识是第 A05a 课的系数表示和多项式求值。
-// 学习目标是用拉格朗日插值从求值表恢复系数，并用对消失多项式取余来检查两多项式是否在取样点上相等。
+// 运行：cargo run --example A05b_interpolation_and_vanishing
+// 前置：第 A05a 课的系数表示和多项式求值。
+// 目标：插值恢复系数，再用消失多项式判断两个多项式在取样点上是否相等。
+// 先想：两个多项式在三个点上相等，它们的系数一定相同吗？
 //
 // 预期输出（不含 Cargo 提示）
 // 插值得到 R(t) = 2 + 3t + 4t²
@@ -113,7 +114,7 @@ fn vanishing_from_points(points: impl IntoIterator<Item = Fr>) -> DensePolynomia
 }
 
 fn lagrange_interpolate(samples: &[(Fr, Fr)]) -> Option<DensePolynomial<Fr>> {
-    // 手写拉格朗日公式可以处理任意互异取样点。对于第 A07 课那样的结构化求值域，
+    // 手写拉格朗日公式可以处理任意互异取样点。对于第 A07a 课那样的结构化求值域，
     // 可用 Evaluations::from_vec_and_domain(values, domain).interpolate() 恢复多项式。
     // 传入的 values 要与 domain.elements() 的点按顺序对应。
     let mut result = DensePolynomial::zero();
@@ -148,5 +149,5 @@ fn lagrange_interpolate(samples: &[(Fr, Fr)]) -> Option<DensePolynomial<Fr>> {
 // 用 domain.elements() 重建求值表，交换其中两个不同的值后再调用 interpolate()。
 // 用 evaluate() 核对哪两个点的值变了，再检查还原顺序后能否恢复 R。
 //
-// 第 A06 课用带余除法求多项式 GCD，再用不可约多项式构造扩域。
-// 第 A07 课在由单位根生成的求值域上用 NTT 批量求值，再用 INTT 恢复系数。
+// 第 A06a 课用带余除法求多项式 GCD，第 A06b 课用不可约多项式构造扩域。
+// 第 A07a 课在由单位根生成的求值域上用 NTT 批量求值，再用 INTT 恢复系数。

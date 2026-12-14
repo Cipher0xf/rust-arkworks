@@ -1,38 +1,37 @@
-// 第 A04 课　有限域向量与矩阵
-// 在仓库根目录运行 cargo run --example A04_field_matrices
-// 前置知识是第 A03 课的有限域运算，以及 Rust 的数组、泛型与枚举。
-// 学习目标是用高斯–约当消元求解 Ax = b，区分唯一解、多个解和无解，并用特解和零空间描述解集。
+// 第 A04b 课　线性方程组与高斯–约当消元
+// 运行：cargo run --example A04b_linear_systems
+// 前置：第 A04a 课的矩阵向量乘法，以及 Rust 的枚举和模式匹配。
+// 目标：用高斯–约当消元求解 Ax = b，区分唯一解、多个解和无解，并用特解和零空间描述解集。
+// 先想：第二行是第一行的两倍时，右端项怎样决定方程组是否有解？
 //
 // 预期输出（不含 Cargo 提示）
-// 第一行与 x 的点积 = 5
 // 唯一解 x = [4, 5]，Ax = [5, 23]，秩 = 2
 // 线性相关的行与相容的右端项，多个解，秩 = 1
 // 特解满足 Ax₀ = b，零空间的基向量满足 Av = 0
 // 线性相关的行与矛盾的右端项，无解，秩 = 1
 // 2×3 矩阵的秩 = 1，零空间维数 = 2
 
-// 从模块名跳转到 `linalg.rs` 可查看有限域线性方程组的消元实现。
-mod linalg;
+#[path = "../shared/linear_system.rs"]
+mod linear_system;
 
 use ark_bls12_381::Fr;
 use ark_ff::{AdditiveGroup, Field};
-use linalg::{LinearSolution, solve};
+use linear_system::{LinearSolution, solve};
 
 fn main() {
-    // 1. A 的第 i 行与 x 的点积给出 Ax 的第 i 个分量。
+    solve_unique_system();
+    compare_dependent_equations();
+    check_nullspace_dimension();
+}
+
+fn solve_unique_system() {
+    // 沿用上节课的 A 和 b。已知的 x 只用来核对消元结果。
     let matrix = [[0, 1], [2, 3]].map(|row| row.map(Fr::from));
     let expected_solution = [4, 5].map(Fr::from);
     let rhs = [5, 23].map(Fr::from);
-    let first_component = dot_product(&matrix[0], &expected_solution);
-    // 库对照。Field::sum_of_products 对同长度的两个数组逐项相乘并求和。
-    assert_eq!(
-        Fr::sum_of_products(&matrix[0], &expected_solution),
-        first_component
-    );
-    assert_eq!(first_component, rhs[0]);
-    println!("第一行与 x 的点积 = {first_component}");
 
-    // 2. 第一行的首项是 0。先交换两行，再用非零主元消元。
+    // 1. 先手算。第一行给出 x₂ = 5，代入第二行得 2x₁ = 23 − 15 = 8。
+    // solve 从第一列开始选主元，先交换两行，再将主元 2 归一化。
     // 矩阵和向量是由实现了 Copy 的 Fr 元素构成的数组。传入副本后仍可用原方程核对解。
     let (rank, solution) = solve(matrix, rhs);
     let LinearSolution::Unique(solution) = solution else {
@@ -46,8 +45,10 @@ fn main() {
         "唯一解 x = [{}, {}]，Ax = [{}, {}]，秩 = {rank}",
         solution[0], solution[1], actual_rhs[0], actual_rhs[1],
     );
+}
 
-    // 3. 第二行系数是第一行的两倍。若右端也成两倍，消元后第二行是 0 = 0。
+fn compare_dependent_equations() {
+    // 2. 第二行系数是第一行的两倍。若右端也成两倍，消元后第二行是 0 = 0。
     // 消元给出一个特解 x₀ 和一个零空间基向量 v。解集为 x = x₀ + t·v，t 取域中任意元素。
     let dependent = [[1, 2], [2, 4]].map(|row| row.map(Fr::from));
     let consistent_rhs = [3, 6].map(Fr::from);
@@ -76,14 +77,17 @@ fn main() {
     println!("线性相关的行与相容的右端项，多个解，秩 = {rank}");
     println!("特解满足 Ax₀ = b，零空间的基向量满足 Av = 0");
 
-    // 4. 只改变第二个右端值，令消元后的第二行变成 0 = 1。
+    // 3. 只改变第二个右端值，令消元后的第二行变成 0 = 1。
     let inconsistent_rhs = [3, 7].map(Fr::from);
     let (rank, solution) = solve(dependent, inconsistent_rhs);
     assert_eq!((rank, solution), (1, LinearSolution::None));
     println!("线性相关的行与矛盾的右端项，无解，秩 = {rank}");
+}
 
-    // 5. 只有第二列有主元。第一、三列对应两个自由变量，所以零空间维数为 3 − 1 = 2。
+fn check_nullspace_dimension() {
+    // 4. 只有第二列有主元。第一、三列对应两个自由变量，所以零空间维数为 3 − 1 = 2。
     let rectangular = [[0, 1, 2], [0, 2, 4]].map(|row| row.map(Fr::from));
+    let consistent_rhs = [3, 6].map(Fr::from);
     let (rank, solution) = solve(rectangular, consistent_rhs);
     let LinearSolution::Multiple {
         particular,
@@ -111,28 +115,14 @@ fn main() {
         "2×3 矩阵的秩 = {rank}，零空间维数 = {}",
         nullspace_basis.len()
     );
-
-    // 易错点。启用反例后执行 cargo check --example A04_field_matrices，再恢复注释。
-    // let _bad = matrix_vector_product(&matrix, &[Fr::from(1)]);
-    // 编译失败，因为长度为 1 的向量无法与列数为 2 的矩阵相乘。
 }
 
-// 手写点积是为了看清逐项乘加。可直接用 ark_ff::Field::sum_of_products(left, right)。
-// const N 是编译时确定的长度，两个数组共享同一个 N。
-fn dot_product<F: Field, const N: usize>(left: &[F; N], right: &[F; N]) -> F {
-    let mut sum = F::ZERO;
-    for (&left_entry, &right_entry) in left.iter().zip(right) {
-        sum += left_entry * right_entry;
-    }
-    sum
-}
-
-// 大数组包含 ROWS 行，每行是一个有 COLS 个元素的小数组。
+// 用第 A04a 课的库接口按行求点积，代回原方程检验解。
 fn matrix_vector_product<F: Field, const ROWS: usize, const COLS: usize>(
     matrix: &[[F; COLS]; ROWS],
     vector: &[F; COLS],
 ) -> [F; ROWS] {
-    std::array::from_fn(|row| dot_product(&matrix[row], vector))
+    std::array::from_fn(|row| F::sum_of_products(&matrix[row], vector))
 }
 
 // 练习（先手算，再修改断言，最后运行核对）
@@ -141,5 +131,4 @@ fn matrix_vector_product<F: Field, const ROWS: usize, const COLS: usize>(
 // 3. 给唯一解的方程组增加一行 [2, 4]。先令对应的右端值为 28，再改为 29，检查解的类型。
 //
 // 接口练习
-// 用 map 和 Fr::sum_of_products 计算 rectangular 与 [1, 1, 1] 的乘积，
-// 再用 matrix_vector_product 核对。将库调用的第二个数组改成两个元素，观察编译器如何报出长度差异。
+// 用 solve 求解单位矩阵对应的方程组，将返回的秩和解与手算结果对照。

@@ -1,7 +1,8 @@
 // 第 A09 课　多线性扩展（MLE）
-// 在仓库根目录运行 cargo run --example A09_multilinear_extension
-// 前置知识是第 A05a、A05b 课的多项式求值与插值。
-// 学习目标是按变量对应的二进制位排列布尔点求值，再用逐变量线性插值核对非布尔点上的结果。
+// 运行：cargo run --example A09_multilinear_extension
+// 前置：第 A05a、A05b 课的多项式求值与插值。
+// 目标：按变量对应的二进制位排列布尔点求值，再用逐变量线性插值核对非布尔点上的结果。
+// 先想：交换求值表中间两项，会改变哪两个布尔点的值？
 //
 // 预期输出（不含 Cargo 提示）
 // f(0, 0) = 0
@@ -78,4 +79,4 @@ fn linear_interpolate(at_zero: Fr, at_one: Fr, t: Fr) -> Fr {
 // 用 fix_variables(&[a, b]) 一次固定两个变量。预测 to_evaluations 返回几个值，
 // 再用断言核对表中的值是否等于 evaluate(&vec![a, b])。
 //
-// 第 Z09 课会对这四个布尔点求和，并用随机挑战点上的求值核对声明。
+// 第 Z13 课对这四个布尔点求和，并用随机挑战点上的求值核对声明。

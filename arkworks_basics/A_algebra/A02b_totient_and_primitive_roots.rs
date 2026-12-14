@@ -1,29 +1,26 @@
 // 第 A02b 课　欧拉函数、乘法阶与原根
-// 在仓库根目录运行 cargo run --example A02b_totient_and_primitive_roots
-// 前置知识是第 A01 课的同余和快速模幂，以及第 A02a 课的素因子分解。
-// 学习目标是用素因子分解计算欧拉函数，求模素数的乘法阶，并由原根构造指定阶的单位根。
+// 运行：cargo run --example A02b_totient_and_primitive_roots
+// 前置：第 A01 课的同余和快速模幂，以及第 A02a 课的素因子分解。
+// 目标：用素因子分解计算欧拉函数，求模素数的乘法阶，并由原根构造指定阶的单位根。
+// 先想：在模 17 的乘法群里，为什么能找到四阶元素却找不到三阶元素？
 //
 // 预期输出（不含 Cargo 提示）
 // φ(561) = 320
 // 模 7：2 的阶为 3，3 的阶为 6，因此 3 是原根
 // 模 17：由原根 3 得到四阶单位根 13
 
-// 从模块名跳转到 `factorization.rs` 可查看试除分解和素性判定的实现。
+#[path = "../shared/f17.rs"]
+mod f17;
+#[path = "../shared/factorization.rs"]
 mod factorization;
-// 从模块名跳转到 `modular.rs`，可查看用平方–乘法求模幂的实现。
+#[path = "../shared/modular.rs"]
 mod modular;
 
-use ark_ff::{FftField, Fp64, MontBackend, MontConfig};
+use ark_ff::FftField;
+use f17::F17;
 use factorization::{is_prime_by_trial_division, prime_factorization};
 use modular::modular_pow;
 use num_prime::nt_funcs::factorize64;
-
-// 用与整数算例相同的模数和原根配置 ark-ff 的小素域。
-#[derive(MontConfig)]
-#[modulus = "17"]
-#[generator = "3"]
-struct F17Config;
-type F17 = Fp64<MontBackend<F17Config, 1>>;
 
 fn main() {
     // 1. φ(n) 统计 1 到 n 中与 n 互素的整数个数。沿用 A02a 的 561 = 3 × 11 × 17。
@@ -108,4 +105,4 @@ fn multiplicative_order(element: u64, prime: u64) -> Option<u64> {
 // 2. 用 F17::get_root_of_unity 请求 8 阶和 32 阶的本原单位根，分别处理 Some 与 None。
 //    对成功取出的单位根，用 Field::pow 核对它的第 4 次幂与第 8 次幂。
 //
-// 第 A07 课沿用模 17 的本原四次单位根 13，以它的各次幂作为 NTT 的求值点。
+// 第 A07a 课沿用模 17 的本原四次单位根 13，以它的各次幂作为 NTT 的求值点。

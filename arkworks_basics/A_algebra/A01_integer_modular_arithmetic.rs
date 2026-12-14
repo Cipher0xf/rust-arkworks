@@ -1,7 +1,8 @@
 // 第 A01 课　整数模运算与 CRT
-// 在仓库根目录运行 cargo run --example A01_integer_modular_arithmetic
-// 前置知识是第 A00 课的 Cargo 示例和 Rust 基础课的循环、整数类型与 Option。
-// 学习目标是求最大公约数和最小公倍数，验证 Bézout 等式，计算模幂和模逆，并用中国剩余定理（CRT）合并同余式。
+// 运行：cargo run --example A01_integer_modular_arithmetic
+// 前置：第 A00 课的 Cargo 示例和 Rust 基础课的循环、整数类型与 Option。
+// 目标：从 GCD 和 Bézout 等式推导模逆，再用中国剩余定理（CRT）合并两条同余式。
+// 先想：模 6 余 2 时，模 8 余 4 和余 3 哪个条件相容？
 //
 // 预期输出（不含 Cargo 提示）
 // gcd(48, 18) = 6，lcm(48, 18) = 144
@@ -13,7 +14,7 @@
 // 模 6 余 2、模 8 余 4，合并为模 24 余 20
 // 模 6 余 2、模 8 余 3，合并结果 = None
 
-// 从模块名跳转到 `modular.rs`，可查看用平方–乘法求模幂的实现。
+#[path = "../shared/modular.rs"]
 mod modular;
 
 use modular::modular_pow;
@@ -21,7 +22,15 @@ use num_bigint::BigUint;
 use num_integer::Integer;
 
 fn main() {
-    // 1. 辗转相除每步用较小数和余数替换原来的两个数，到余数为 0 时停止。
+    compare_gcd_and_lcm();
+    verify_bezout_identity();
+    compare_modular_powers();
+    check_modular_inverses();
+    check_crt_examples();
+}
+
+fn compare_gcd_and_lcm() {
+    // 1. 辗转相除每步把 (a, b) 换成 (b, a % b)，直到 b 为 0。
     let (left, right) = (48_u64, 18_u64);
     let divisor = gcd(left, right);
     let multiple = checked_lcm(left, right).expect("144 可以用 u64 表示");
@@ -44,7 +53,9 @@ fn main() {
     assert_eq!(wide_multiple, BigUint::from(u128::from(u64::MAX) * 2));
     assert!(u64::try_from(wide_multiple).is_err());
     println!("lcm(0, 18) = {lcm_with_zero:?}，lcm(u64::MAX, 2) = {lcm_overflow:?}");
+}
 
+fn verify_bezout_identity() {
     // 2. 扩展欧几里得算法还求出两个整数系数，使 a·x + b·y = gcd(a, b)。
     let (left, right) = (240_u64, 46_u64);
     let (divisor, x, y) = extended_gcd(left, right);
@@ -57,7 +68,9 @@ fn main() {
     assert_eq!(library_gcd.gcd, i128::from(divisor));
     assert_eq!(a * library_gcd.x + b * library_gcd.y, library_gcd.gcd);
     println!("{a} × ({x}) + {b} × {y} = {divisor}");
+}
 
+fn compare_modular_powers() {
     // 3. 13 = 8 + 4 + 1。连续平方得到 3 的 1、2、4、8 次幂，再选取指数为 1、4、8 的三项相乘。
     let (base, exponent, modulus) = (3_u64, 13_u64, 17_u64);
     let power = modular_pow(base, exponent, modulus).expect("模数 17 有效");
@@ -73,7 +86,9 @@ fn main() {
         BigUint::from(power)
     );
     println!("{base}^{exponent} mod {modulus} = {power}");
+}
 
+fn check_modular_inverses() {
     // 4. gcd(a, m) = 1 时，Bézout 等式对 m 取模后得到 a·x ≡ 1 (mod m)。
     // 模 12 时，5 与 12 互素，6 与 12 的最大公约数是 6。6·2 ≡ 0 说明 6 是零因子。
     let inverse_five = modular_inverse(5, 12);
@@ -93,7 +108,9 @@ fn main() {
         inverse_six.map(BigUint::from)
     );
     println!("模 12 的逆元，5 → {inverse_five:?}，6 → {inverse_six:?}");
+}
 
+fn check_crt_examples() {
     // 5. 当两个余数对模数的最大公约数同余时，两个同余式相容，解在模最小公倍数下唯一。
     // 模数互素时，最大公约数为 1，因此任意两个余数都满足相容条件。
     let coprime = merge_congruences((2, 3), (3, 5)).expect("模 3 和模 5 可以合并");

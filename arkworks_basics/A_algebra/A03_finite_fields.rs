@@ -1,7 +1,8 @@
 // 第 A03 课　有限域
-// 在仓库根目录运行 cargo run --example A03_finite_fields
-// 前置知识是第 A00 课的 Fr 和 Cargo 示例、第 A01 课的整数模运算，以及 Rust 的 Option。
-// 学习目标是用模素数的运算理解素域，计算乘法逆元，并用 Option 区分求逆的结果。
+// 运行：cargo run --example A03_finite_fields
+// 前置：第 A00 课的 Fr 和 Cargo 示例、第 A01 课的整数模运算，以及 Rust 的 Option。
+// 目标：用模素数的运算理解素域，计算乘法逆元，并用 Option 区分求逆的结果。
+// 先想：3 和 0 调用 inverse() 时，返回值有什么不同？
 //
 // 预期输出（不含 Cargo 提示）
 // 模 7 加法：(6 + 3) mod 7 = 2
@@ -35,6 +36,10 @@ fn main() {
     assert_eq!(square, Fr::from(9_u64));
     println!("Fr 平方：3² = {square}");
 
+    // 平方关系不唯一确定见证。Z 组将区分公开的平方值和私有的根。
+    assert_ne!(x, -x);
+    assert_eq!((-x).square(), square);
+
     // 3. 非零域元素有唯一的乘法逆元。除以非零元素等价于乘以它的逆元。
     // inverse() 属于 Field trait。这里已知 x 取 3，所以可以用 expect 取出逆元。
     let inverse = x.inverse().expect("3 在 Fr 中有乘法逆元");
@@ -65,4 +70,4 @@ fn main() {
 // 用 Field::pow 计算 3⁵，并与 square.square() * x 核对。
 // 再尝试指数 0 和 1，分别断言得到乘法单位元和原来的域元素。
 //
-// 第 A04 课会用域元素组成矩阵，并在高斯–约当消元中对主元求逆。
+// 第 A04a 课用域元素组成矩阵，第 A04b 课在高斯–约当消元中对主元求逆。

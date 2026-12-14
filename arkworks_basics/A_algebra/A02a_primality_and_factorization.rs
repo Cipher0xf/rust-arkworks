@@ -1,16 +1,17 @@
 // 第 A02a 课　素性检验与因数分解
-// 在仓库根目录运行 cargo run --example A02a_primality_and_factorization
-// 前置知识是第 A01 课的同余、互素和用平方–乘法计算模幂。
-// 学习目标是用试除给出素因子分解和确切的素性判定，并读懂一轮 Miller–Rabin 检查的结果。
+// 运行：cargo run --example A02a_primality_and_factorization
+// 前置：第 A01 课的同余、互素和用平方–乘法计算模幂。
+// 目标：用试除给出素因子分解和确切的素性判定，并读懂一轮 Miller–Rabin 检查的结果。
+// 先想：2047 通过一轮 Miller–Rabin 检查，能据此断定它是素数吗？
 //
 // 预期输出（不含 Cargo 提示）
 // 561 的素因子及指数 [(3, 1), (11, 1), (17, 1)]
 // 561 通过底数 2 的费马检验，Miller–Rabin 判定它是合数
 // 2047 通过底数 2 的 Miller–Rabin 检查，试除判定它是合数
 
-// 从模块名跳转到 `factorization.rs` 可查看试除分解和素性判定的实现。
+#[path = "../shared/factorization.rs"]
 mod factorization;
-// 从模块名跳转到 `modular.rs`，可查看用平方–乘法求模幂的实现。
+#[path = "../shared/modular.rs"]
 mod modular;
 
 use std::collections::BTreeMap;

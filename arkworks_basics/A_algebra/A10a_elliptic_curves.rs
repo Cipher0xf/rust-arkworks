@@ -1,7 +1,8 @@
 // 第 A10a 课　椭圆曲线群
-// 在仓库根目录运行 cargo run --example A10a_elliptic_curves
-// 前置知识是第 A03 课的有限域运算。
-// 学习目标是区分坐标域 Fq 和标量域 Fr，验证 G1 中的点加法和标量乘法。
+// 运行：cargo run --example A10a_elliptic_curves
+// 前置：第 A03 课的有限域运算。
+// 目标：区分坐标域 Fq 和标量域 Fr，验证 G1 中的点加法和标量乘法。
+// 先想：点与它的负元相加后，还能读到仿射坐标吗？
 //
 // 预期输出（不含 Cargo 提示）
 // G1 生成元满足 y² = x³ + 4：true

@@ -1,7 +1,8 @@
 // 第 A00 课　项目入门
-// 在仓库根目录运行 cargo run --example A00_arkworks_setup
-// 前置知识是 Rust 的变量、整数和函数，以及在终端运行 Cargo 命令的方法。
-// 学习目标是运行一个 Cargo 示例，构造两个 Fr 元素并核对它们的和。
+// 运行：cargo run --example A00_arkworks_setup
+// 前置： Rust 的变量、整数和函数，以及在终端运行 Cargo 命令的方法。
+// 目标：运行一个 Cargo 示例，构造两个 Fr 元素并核对它们的和。
+// 先想：Fr::from(3_u64) 与 3_u64 的类型相同吗？
 //
 // 预期输出（不含 Cargo 提示）
 // Fr 加法：3 + 4 = 7
